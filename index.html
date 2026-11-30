@@ -123,6 +123,11 @@
   }
   .card.slot{background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.25);box-shadow:none;color:transparent}
   .card.win{outline:3px solid var(--gold);box-shadow:0 0 18px rgba(245,197,24,.8)}
+  /* 中牌高亮（Pokerist 式）：组成成牌的那几张牌，边缘亮一圈黄色 */
+  .card.made{
+    outline:3px solid var(--gold);outline-offset:1px;z-index:2;
+    box-shadow:0 0 0 2px rgba(120,84,0,.55),0 0 20px rgba(245,197,24,.95),inset 0 0 0 2px rgba(245,197,24,.85);
+  }
   .card.dim{opacity:.45}
   .card.sm{width:44px;height:62px;font-size:15px;border-radius:6px;padding:4px 5px}
   .card.sm .suit{font-size:16px}
@@ -378,7 +383,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「庄家位 谭轩 下注 5000 美元」。播报用的是<b>Chrome 自带语音</b>：中文部分用系统简体中文语音念，动作念「弃牌、让牌、跟注、下注、加注、全下」；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -391,9 +396,10 @@
     <div class="cardbox">
       <h3>🎓 <span>位置说明</span></h3>
       <p class="legend">
-        <b>BTN</b> Button 庄家位 · <b>SB</b> 小盲 · <b>BB</b> 大盲<br>
-        <b>UTG</b> 枪口位 · <b>MP</b> 中位 · <b>HJ</b> 劫持位 · <b>CO</b> Cut Off 关煞位<br>
-        9 人桌每手轮换庄家；筹码输光可点右上角「充值」回到 $10,000 继续玩。
+        <b>BTN</b> Button · <b>SB</b> Small Blind · <b>BB</b> Big Blind<br>
+        <b>UTG</b> UTG · <b>UTG+1</b> UTG+1 · <b>MP</b> Middle Position · <b>MP+1</b> Middle Position+1<br>
+        <b>HJ</b> Hijack · <b>CO</b> Cut Off<br>
+        9 人桌每手轮换 Button；筹码输光可点右上角「充值」回到 $10,000 继续玩。
       </p>
     </div>
   </aside>
@@ -477,8 +483,8 @@ function saveBotBanks(){
 }
 const POS_NAMES_9 = ["BTN","SB","BB","UTG","UTG+1","MP","MP+1","HJ","CO"];
 const POS_SPEAK = {
-  "BTN":"庄家位","SB":"小盲位","BB":"大盲位","UTG":"枪口位","UTG+1":"枪口加一位",
-  "MP":"中位","MP+1":"中位","HJ":"劫持位","CO":"关煞位"
+  "BTN":"Button","SB":"Small Blind","BB":"Big Blind","UTG":"UTG","UTG+1":"UTG plus one",
+  "MP":"Middle Position","MP+1":"Middle Position plus one","HJ":"Hijack","CO":"Cut Off"
 };
 const START_STACK = 10000, SB = 50, BB = 100;
 
@@ -675,14 +681,19 @@ function stopSpeak(){
 
 function announceAction(p, verb, amount, isRaiseTo){
   const pos = POS_SPEAK[p.pos] || p.pos;
+  const nm = zhName(p.name);
   let txt, spoken, opts = {};
-  if(verb === "fold"){ txt = `${pos} ${p.name} 弃牌`; spoken = `${pos}${zhName(p.name)}弃牌。`; }
-  else if(verb === "check"){ txt = `${pos} ${p.name} 让牌`; spoken = `${pos}${zhName(p.name)}让牌。`; }
-  else if(verb === "call"){ txt = `${pos} ${p.name} 跟注 ${fmtPlain(amount)} 美元`; spoken = `${pos}${zhName(p.name)}，跟注${fmtSpeak(amount)}美元。`; }
-  else if(verb === "allin"){ txt = `${pos} ${p.name} 全下 ${fmtPlain(amount)} 美元！`; spoken = `${pos}${zhName(p.name)}，全下${fmtSpeak(amount)}美元！`; opts = { rate:0.92, pitch:1.06 }; }
-  else if(verb === "blind"){ txt = `${pos} ${p.name} 下${p.pos==="SB"?"小盲":"大盲"} ${fmtPlain(amount)} 美元`; spoken = `${pos}${zhName(p.name)}，下${p.pos==="SB"?"小盲":"大盲"}${fmtSpeak(amount)}美元。`; }
-  else if(verb === "raise"){ txt = `${pos} ${p.name} 加注到 ${fmtPlain(amount)} 美元`; spoken = `${pos}${zhName(p.name)}，加注到${fmtSpeak(amount)}美元。`; }
-  else { txt = `${pos} ${p.name} 下注 ${fmtPlain(amount)} 美元`; spoken = `${pos}${zhName(p.name)}，下注${fmtSpeak(amount)}美元。`; }
+  if(verb === "fold"){ txt = `${pos} ${p.name} fold`; spoken = `${pos} ${nm} fold。`; }
+  else if(verb === "check"){ txt = `${pos} ${p.name} check`; spoken = `${pos} ${nm} check。`; }
+  else if(verb === "call"){
+    const isLimp = (street === "preflop" && currentBet === BB && p.bet === BB);
+    if(isLimp){ txt = `${pos} ${p.name} limp ${fmtPlain(amount)} 美元`; spoken = `${pos} ${nm} limp ${fmtSpeak(amount)}美元。`; }
+    else { txt = `${pos} ${p.name} call ${fmtPlain(amount)} 美元`; spoken = `${pos} ${nm} call ${fmtSpeak(amount)}美元。`; }
+  }
+  else if(verb === "allin"){ txt = `${pos} ${p.name} all-in ${fmtPlain(amount)} 美元！`; spoken = `${pos} ${nm} all in ${fmtSpeak(amount)}美元！`; opts = { rate:0.92, pitch:1.06 }; }
+  else if(verb === "blind"){ txt = `${pos} ${p.name} posts ${p.pos==="SB"?"small blind":"big blind"} ${fmtPlain(amount)} 美元`; spoken = `${pos} ${nm} posts ${p.pos==="SB"?"small blind":"big blind"} ${fmtSpeak(amount)}美元。`; }
+  else if(verb === "raise"){ txt = `${pos} ${p.name} raise to ${fmtPlain(amount)} 美元`; spoken = `${pos} ${nm} raise to ${fmtSpeak(amount)}美元。`; }
+  else { txt = `${pos} ${p.name} bet ${fmtPlain(amount)} 美元`; spoken = `${pos} ${nm} bet ${fmtSpeak(amount)}美元。`; }
   speak(txt, spoken, opts);
 }
 /* 公共牌口播：全中文念法，花色念中文，点数 J/Q/K/A 念勾、圈、凯、尖 */
@@ -726,7 +737,7 @@ function cardHTML(c, opts){
   if(!c) return `<div class="card slot ${opts.sm?"sm":""}">·</div>`;
   if(c.hidden) return `<div class="card back ${opts.sm?"sm":""}"></div>`;
   const red = (c.s===1||c.s===2) ? "red":"";
-  return `<div class="card ${red} ${opts.sm?"sm":""} ${opts.win?"win":""} ${opts.dim?"dim":""}"><span>${RANKS[c.r-2]}</span><span class="suit">${SUITS[c.s]}</span></div>`;
+  return `<div class="card ${red} ${opts.sm?"sm":""} ${opts.win?"win":""} ${opts.made?"made":""} ${opts.dim?"dim":""}"><span>${RANKS[c.r-2]}</span><span class="suit">${SUITS[c.s]}</span></div>`;
 }
 /* 7 张选 5 评估：返回可比较分数 [类别, 踢脚...] 打平成数组 */
 function eval5(cs){
@@ -765,13 +776,69 @@ function evalBest(cards){
   return best;
 }
 function cmpArr(a,b){ const n = Math.max(a.length,b.length); for(let i=0;i<n;i++){ const d=(a[i]||0)-(b[i]||0); if(d) return d; } return 0; }
+/* 最佳 5 张组合（带具体牌面），供中牌高亮用 */
+function evalBestCombo(cards){
+  let best = null, bestCombo = null;
+  const n = cards.length;
+  if(n < 5) return { v:null, combo:[] };
+  for(let a=0;a<n-4;a++) for(let b=a+1;b<n-3;b++) for(let c=b+1;c<n-2;c++)
+  for(let d=c+1;d<n-1;d++) for(let e=d+1;e<n;e++){
+    const combo = [cards[a],cards[b],cards[c],cards[d],cards[e]];
+    const v = eval5(combo);
+    if(!best || cmpArr(v,best)>0){ best = v; bestCombo = combo; }
+  }
+  return { v:best, combo:bestCombo||[] };
+}
+/* 从最佳 5 张里挑出真正组成牌型的那几张（踢脚牌不高亮）：
+   对子只亮 2 张、两对亮 4 张、三条亮 3 张、四条亮 4 张；
+   顺子 / 同花 / 葫芦 / 同花顺亮全部 5 张；高牌只亮最大的那张。 */
+function madeSubset(combo, v){
+  if(!combo.length || !v) return [];
+  const cat = v[0];
+  if(cat === 4 || cat === 5 || cat === 6 || cat === 8) return [...combo];
+  if(cat === 0) return [combo.reduce((a,b)=> b.r > a.r ? b : a, combo[0])];
+  const cnt = {}; combo.forEach(c=>cnt[c.r]=(cnt[c.r]||0)+1);
+  if(cat === 7) return combo.filter(c=>cnt[c.r]===4);
+  if(cat === 3) return combo.filter(c=>cnt[c.r]===3);
+  if(cat === 2) return combo.filter(c=>cnt[c.r]===2);
+  if(cat === 1) return combo.filter(c=>cnt[c.r]===2);
+  return [...combo];
+}
+/* 某个玩家当前组成成牌的牌：返回 {hole:Set, board:Set}（按牌对象引用区分底牌/公共牌）
+   翻前：口袋对子直接算中牌，两张底牌都高亮；翻后：按最佳组合算。 */
+function playerMadeSets(p){
+  const hole = new Set(), bd = new Set();
+  if(!p || !p.cards || p.cards.length < 2 || p.folded) return { hole, board:bd };
+  if(board.length < 3){
+    if(p.cards[0].r === p.cards[1].r){ hole.add(p.cards[0]); hole.add(p.cards[1]); }
+    return { hole, board:bd };
+  }
+  const { v, combo } = evalBestCombo([...p.cards, ...board]);
+  if(!v) return { hole, board:bd };
+  // 高牌不算中牌：只有当最大牌是你自己的底牌时才亮它一张，公共牌高牌不亮
+  if(v[0] === 0){
+    const top = madeSubset(combo, v)[0];
+    if(top && p.cards.includes(top)) hole.add(top);
+    return { hole, board:bd };
+  }
+  madeSubset(combo, v).forEach(c=>{
+    if(p.cards.includes(c)) hole.add(c);
+    else if(board.includes(c)) bd.add(c);
+  });
+  return { hole, board:bd };
+}
 const HAND_NAMES = ["高牌","一对","两对","三条","顺子","同花","葫芦","四条","同花顺"];
 const HAND_NAMES_EN = ["HIGH CARD","PAIR","TWO PAIR","THREE OF A KIND","STRAIGHT","FLUSH","FULL HOUSE","FOUR OF A KIND","STRAIGHT FLUSH"];
 /* 中牌提示（Pokerist 式）：发完公共牌后算出你当前最好的成牌，黄色框架显示；
    没成顺子以上时再附带听牌提示（听同花 / 听顺子） */
 function heroHandText(){
   const p = players[0];
-  if(!p || p.cards.length < 2 || board.length < 3 || p.folded) return "";
+  if(!p || p.cards.length < 2 || p.folded) return "";
+  if(board.length < 3){
+    // 翻前：口袋对子就是中牌，黄框提示 + 两张底牌黄圈高亮
+    if(p.cards[0].r === p.cards[1].r) return `🃏 一对<span class="en">PAIR</span> <span style="color:#fff;font-size:14.5px">· 对${RANKS[p.cards[0].r-2]}（口袋对子）</span>`;
+    return "";
+  }
   const v = evalBest([...p.cards, ...board]);
   const cat = v[0], R = r => RANKS[r-2];
   let main, detail = "";
@@ -856,6 +923,14 @@ function buildSeats(){
   });
 }
 function render(){
+  // 中牌高亮：先算你（以及摊牌时亮牌玩家）组成成牌的牌，公共牌取并集
+  const boardMade = new Set();
+  const madeByPlayer = players.map(p=>{
+    if(!(p.isHero || p._reveal)) return null;
+    const s = (handInProgress || street==="showdown") ? playerMadeSets(p) : { hole:new Set(), board:new Set() };
+    s.board.forEach(c=>boardMade.add(c));
+    return s;
+  });
   players.forEach((p,i)=>{
     const seat = $("#seat"+i); if(!seat) return;
     seat.classList.toggle("folded", p.folded && (handInProgress || street==="showdown"));
@@ -865,10 +940,10 @@ function render(){
     $("#pos"+i).textContent = p.pos ? (p.pos + (p.isHero?" · 你":"")) : "—";
     const bet = $("#bet"+i);
     if(p.bet>0){ bet.textContent = fmt(p.bet); bet.classList.add("show"); } else bet.classList.remove("show");
-    // 底牌
+    // 底牌（组成成牌的底牌带黄色高亮圈）
     const hole = $("#hole"+i);
     if(p.cards.length && (handInProgress || street==="showdown")){
-      if(p.isHero || p._reveal) hole.innerHTML = p.cards.map(c=>cardHTML(c,{sm:true})).join("");
+      if(p.isHero || p._reveal) hole.innerHTML = p.cards.map(c=>cardHTML(c,{sm:true, made: !!(madeByPlayer[i] && madeByPlayer[i].hole.has(c))})).join("");
       else hole.innerHTML = p.cards.map(()=>cardHTML({hidden:true},{sm:true})).join("");
     } else hole.innerHTML = "";
     // 庄家按钮
@@ -880,7 +955,7 @@ function render(){
   const bc = $("#boardCards");
   let html = "";
   for(let i=0;i<5;i++){
-    if(i<board.length) html += cardHTML(board[i],{win: board[i]._win});
+    if(i<board.length) html += cardHTML(board[i],{win: board[i]._win, made: boardMade.has(board[i])});
     else html += `<div class="card slot">·</div>`;
   }
   bc.innerHTML = html;
@@ -991,7 +1066,7 @@ function startHand(){
   // 发牌
   for(let r=0;r<2;r++) for(let k=0;k<9;k++){ const seat=(dealerIdx+1+k)%9; players[seat].cards.push(deck.pop()); }
   sfx("deal");
-  log(`—— 第 <b>${handNo}</b> 手开始 · 庄家位：<b>${players[dealerIdx].name}</b> ——`, "sys");
+  log(`—— 第 <b>${handNo}</b> 手开始 · Button：<b>${players[dealerIdx].name}</b> ——`, "sys");
   $("#resultBox").style.display = "none";
   $("#rowMain").style.display = "none";
   render();
@@ -1002,8 +1077,8 @@ function startHand(){
     setTimeout(()=>{
       postBlind(bbP, BB); currentBet = BB; render();
       speak(
-        `新的一手开始 · ${sbP.name} 小盲 ${SB} · ${bbP.name} 大盲 ${BB}`,
-        `新的一手开始，${POS_SPEAK[sbP.pos]}${zhName(sbP.name)}下小盲${fmtSpeak(SB)}美元，${POS_SPEAK[bbP.pos]}${zhName(bbP.name)}下大盲${fmtSpeak(BB)}美元。`,
+        `新的一手开始 · Small Blind ${sbP.name} ${SB} · Big Blind ${bbP.name} ${BB}`,
+        `新的一手开始，${POS_SPEAK[sbP.pos]} ${zhName(sbP.name)} posts small blind ${fmtSpeak(SB)}美元，${POS_SPEAK[bbP.pos]} ${zhName(bbP.name)} posts big blind ${fmtSpeak(BB)}美元。`,
         { rate:0.92, pitch:1.02 }
       );
       setTimeout(()=>nextAction((dealerIdx+3)%9), 1800);
@@ -1015,7 +1090,7 @@ function postBlind(p, amt){
   p.stack -= a; p.bet += a; p.totalBet += a; pot += a;
   if(p.stack===0) p.allIn = true;
   sfx("chip");
-  log(`<b>${p.name}</b>（${p.pos}）下${p.pos==="SB"?"小盲":"大盲"} <span class="m">${fmt(a)}</span>`);
+  log(`<b>${p.name}</b>（${p.pos}）posts ${p.pos==="SB"?"small blind":"big blind"} <span class="m">${fmt(a)}</span>`);
 }
 function commit(p, toAmount){
   // 把本轮下注补到 toAmount（总额）
