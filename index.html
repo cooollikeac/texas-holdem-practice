@@ -704,8 +704,8 @@ function cardSpeak(c){ return `${SUIT_SPEAK[c.s]} ${RANK_SPEAK[c.r] || c.r}`; }
 
 /* ---------------- 音效 ----------------
    check = 手敲桌面（WebAudio 合成）：指节敲木桌的闷响，连敲两下（低频重击 + 木质共鸣 + 指节脆响）
-   chip  = 最初的那一个下注音效（WebAudio 合成筹码脆响）：所有下注、跟注、加注、
-           盲注和 all-in 全部统一用这一个声音，不分档、不换录音。 */
+   chip  = 最初版本（v12）的下注音效：三声错开的三角波脆响。所有下注、跟注、加注、
+           盲注和 all-in 全部统一用这一个声音，不分档、不用录音。 */
 let AC = null;
 function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==="suspended") AC.resume(); return AC; }
 function beep(freq, t0, dur, type, gain){
@@ -776,22 +776,12 @@ function unlockAudio(){
   }catch(e){}
 }
 ["pointerdown","touchend","click"].forEach(ev=>document.addEventListener(ev, unlockAudio, { passive:true }));
-/* 下注音效：最初的那一个 —— WebAudio 合成的一串高频噪声脆响，
-   模拟多枚筹码前后落下互相碰撞。所有下注动作（盲注、下注、跟注、加注、
-   all-in）不论金额大小、不论底池，全部只放这一个声音，不再分档。 */
+/* 下注音效：最初版本（v12）的那一个 —— 三声错开的三角波脆响。
+   所有下注动作（盲注、下注、跟注、加注、all-in）不论金额大小、
+   不论底池，全部只放这一个声音，不分档、不用录音。 */
 function sfxChip(){
-  const ac = audio(); if(!ac || !soundOn) return;
-  for(let i=0;i<5;i++){
-    const t = ac.currentTime + 0.01 + i*0.05 + Math.random()*0.02;
-    const src = ac.createBufferSource(); src.buffer = getNoiseBuffer(ac);
-    const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2600;
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.22, t+0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, t+0.05);
-    src.connect(hp); hp.connect(g); g.connect(ac.destination);
-    src.start(t, Math.random()*0.5); src.stop(t+0.07);
-  }
+  if(!soundOn) return;
+  beep(2100,0,.05,"triangle",.10); beep(1500,.045,.06,"triangle",.09); beep(2600,.09,.05,"triangle",.07);
 }
 /* 所有下注入口统一走这里：调用点传的金额/底池参数不再影响声音，永远是同一个音效 */
 function chipSfx(){
