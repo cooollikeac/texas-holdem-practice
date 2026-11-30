@@ -383,7 +383,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。筹码音效分<b>三档</b>：满池以内（小注、半池、满池都算）是少量筹码散落的小声；超池之后是更大的一把筹码散落声；<b>all-in</b> 是独特的最大声——整堆筹码推倒散落，先砸落后持续落定。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -704,7 +704,10 @@ function cardSpeak(c){ return `${SUIT_SPEAK[c.s]} ${RANK_SPEAK[c.r] || c.r}`; }
 
 /* ---------------- 音效（WebAudio 合成，无需音频文件） ----------------
    check = 手敲桌面：指节敲木桌的闷响，连敲两下（低频重击 + 木质共鸣 + 指节脆响）
-   chip  = 筹码扔到桌上散落：一把筹码撒出去，先滑散再噼里啪啦互相碰撞落定 */
+   chip  = 筹码扔到桌上散落，分三档，声音大小与持续时间明显不同：
+           ① 满池以内（含小注、半池、满池）：少量筹码，声小、时间短；
+           ② 超池（下注/加注额超过当时底池）：更多筹码，声更大、散得更久；
+           ③ all-in：独特的最大声，整堆筹码一次推倒散落，先砸落后持续噼里啪啦落定 */
 let AC = null;
 function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==="suspended") AC.resume(); return AC; }
 function beep(freq, t0, dur, type, gain){
@@ -774,33 +777,81 @@ function playChipClack(ac, t, vol, freq){
   g.gain.exponentialRampToValueAtTime(0.0001, t+0.035);
   o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.05);
 }
-/* 筹码散落：一层滑散的沙沙声 + 9~12 次错落的碰撞脆响，由密到疏、由响到轻 */
-function sfxChipScatter(){
+/* 筹码分档：size = 本次下注/加注的尺度（下注看下注额、加注看高出当前注的部分、跟注/盲注看跟注额），
+   potBefore = 本次行动前的底池（加注时按跟注后的底池算，这样半池/满池加注正好落在 1 档、2 倍池加注落在 2 档）。
+   size ≤ potBefore（含满池）→ 1 档；size > potBefore（超池）→ 2 档；
+   只要是 all-in → 3 档，与金额、底池无关，永远是最大、最独特的整堆散落声。 */
+function chipTierFor(size, potBefore, isAllIn){
+  if(isAllIn) return 3;
+  const p = Math.max(0, potBefore || 0);
+  if(p <= 0) return 1;
+  return (size || 0) > p ? 2 : 1;
+}
+function chipSfx(size, potBefore, isAllIn){
+  if(!soundOn) return;
+  sfxChipScatter(chipTierFor(size, potBefore, isAllIn));
+}
+/* all-in 开场：整堆筹码被推倒砸落桌面的一记重响（低频砸落 + 一团噪声爆响） */
+function playPileCrash(ac, t){
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(150, t);
+  o.frequency.exponentialRampToValueAtTime(52, t+0.16);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.42, t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+0.20);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.22);
+  const src = ac.createBufferSource(); src.buffer = getNoiseBuffer(ac);
+  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 0.6;
+  const ng = ac.createGain();
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.exponentialRampToValueAtTime(0.20, t+0.008);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t+0.13);
+  src.connect(bp); bp.connect(ng); ng.connect(ac.destination);
+  src.start(t, Math.random()*0.3); src.stop(t+0.15);
+}
+/* 筹码散落（三档）：滑散沙沙声 + 错落的碰撞脆响，由密到疏、由响到轻。
+   1 档满池以内：4~5 次脆响、音量小、约 0.2 秒收完，像随手扔出几枚筹码；
+   2 档超池：13~17 次脆响、音量明显更大、约 0.45 秒，一把筹码撒开；
+   3 档 all-in：先一记整堆砸落，再 27~34 次脆响持续约 0.75 秒，音量最大，整堆筹码散落落定。 */
+function sfxChipScatter(tier){
   const ac = audio(); if(!ac || !soundOn) return;
+  tier = (tier===2 || tier===3) ? tier : 1;
+  const CFG = {
+    1:{ hitsMin:4,  hitsVar:2, baseVol:0.075, slideGain:0.028, slideDur:0.15, slideEnd:0.18, step:0.030, freqLo:2100, freqHi:3600 },
+    2:{ hitsMin:13, hitsVar:5, baseVol:0.19,  slideGain:0.085, slideDur:0.32, slideEnd:0.36, step:0.031, freqLo:1800, freqHi:3500 },
+    3:{ hitsMin:27, hitsVar:8, baseVol:0.29,  slideGain:0.14,  slideDur:0.58, slideEnd:0.64, step:0.023, freqLo:1600, freqHi:3400 }
+  }[tier];
   const t0 = ac.currentTime + 0.01;
+  if(tier === 3) playPileCrash(ac, t0);
   const src = ac.createBufferSource(); src.buffer = getNoiseBuffer(ac);
   const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.7;
-  bp.frequency.setValueAtTime(3800, t0);
-  bp.frequency.exponentialRampToValueAtTime(2200, t0+0.22);
+  bp.frequency.setValueAtTime(tier===3 ? 3200 : 3800, t0);
+  bp.frequency.exponentialRampToValueAtTime(tier===3 ? 1600 : 2200, t0 + CFG.slideDur);
   const sg = ac.createGain();
   sg.gain.setValueAtTime(0.0001, t0);
-  sg.gain.exponentialRampToValueAtTime(0.06, t0+0.03);
-  sg.gain.exponentialRampToValueAtTime(0.0001, t0+0.26);
+  sg.gain.exponentialRampToValueAtTime(CFG.slideGain, t0+0.03);
+  sg.gain.exponentialRampToValueAtTime(0.0001, t0 + CFG.slideEnd);
   src.connect(bp); bp.connect(sg); sg.connect(ac.destination);
-  src.start(t0, Math.random()*0.3); src.stop(t0+0.28);
-  const hits = 9 + Math.floor(Math.random()*4);
+  src.start(t0, Math.random()*0.3); src.stop(t0 + CFG.slideEnd + 0.02);
+  const hits = CFG.hitsMin + Math.floor(Math.random()*CFG.hitsVar);
   for(let i=0;i<hits;i++){
     let dt;
-    if(i<3) dt = i*0.022 + Math.random()*0.012;
-    else dt = 0.06 + (i-3)*0.038 + Math.random()*0.028;
-    const vol = 0.14 * (1 - (i/hits)*0.45) + Math.random()*0.04;
-    const freq = 1900 + Math.random()*1700;
+    if(tier === 1) dt = i*CFG.step + Math.random()*0.014;
+    else if(tier === 2) dt = (i<4 ? i*0.020 : 0.08 + (i-4)*CFG.step) + Math.random()*0.024;
+    else dt = (i<6 ? i*0.013 : 0.08 + (i-6)*CFG.step) + Math.random()*0.022;
+    const vol = CFG.baseVol * (1 - (i/hits)*0.40) + Math.random()*CFG.baseVol*0.25;
+    const freq = CFG.freqLo + Math.random()*(CFG.freqHi - CFG.freqLo);
     playChipClack(ac, t0+dt, vol, freq);
+  }
+  // all-in 再补一波几乎同时落下的脆响，突出「整堆」感
+  if(tier === 3){
+    for(let k=0;k<5;k++) playChipClack(ac, t0 + Math.random()*0.03, 0.24 + Math.random()*0.06, 1700 + Math.random()*1500);
   }
 }
 function sfx(kind){
   if(!soundOn) return;
-  if(kind==="chip"){ sfxChipScatter(); }
+  if(kind==="chip"){ sfxChipScatter(1); }
   else if(kind==="card"){ beep(700,0,.05,"sine",.05); beep(500,.04,.05,"sine",.04); }
   else if(kind==="check"){ sfxKnock(); }
   else if(kind==="fold"){ beep(420,0,.07,"sine",.06); }
@@ -1170,10 +1221,11 @@ function startHand(){
   }, 800);
 }
 function postBlind(p, amt){
+  const potBefore = pot;
   const a = Math.min(amt, p.stack);
   p.stack -= a; p.bet += a; p.totalBet += a; pot += a;
   if(p.stack===0) p.allIn = true;
-  sfx("chip");
+  chipSfx(a, potBefore, p.allIn);
   log(`<b>${p.name}</b>（${p.pos}）posts ${p.pos==="SB"?"small blind":"big blind"} <span class="m">${fmt(a)}</span>`);
 }
 function commit(p, toAmount){
@@ -1336,20 +1388,22 @@ function heroAction(type, raiseTo){
     announceAction(p,"check"); log(`<b>你</b>（${p.pos}）让牌`);
   } else if(type==="call"){
     const before = p.bet;
+    const potBefore = pot;
     commit(p, currentBet);
     const amt = p.bet - before;
-    sfx("chip"); showTag(0, p.allIn?"ALL-IN":"CALL "+fmt(p.bet), p.allIn?"allin":"");
+    chipSfx(amt, potBefore, p.allIn); showTag(0, p.allIn?"ALL-IN":"CALL "+fmt(p.bet), p.allIn?"allin":"");
     announceAction(p, p.allIn?"allin":"call", p.allIn? p.bet : amt);
     log(`<b>你</b>（${p.pos}）跟注 <span class="m">${fmt(amt)}</span>`);
   } else if(type==="raise"){
     const prevBet = currentBet;
+    const potBefore = pot, betBefore = p.bet;
     const target = Math.min(raiseTo, p.bet + p.stack);
     commit(p, target);
     const raiseSize = target - prevBet;
     if(raiseSize >= minRaise) minRaise = raiseSize;
     currentBet = target; lastAggressor = 0;
     players.forEach(o=>{ if(o!==p && !o.folded && !o.allIn) o.acted = o.bet===currentBet; });
-    sfx("chip"); showTag(0, p.allIn?"ALL-IN "+fmt(target):(prevBet===0?"BET ":"RAISE ")+fmt(target), p.allIn?"allin":"");
+    chipSfx(prevBet===0 ? target - betBefore : raiseSize, prevBet===0 ? potBefore : potBefore + (prevBet - betBefore), p.allIn); showTag(0, p.allIn?"ALL-IN "+fmt(target):(prevBet===0?"BET ":"RAISE ")+fmt(target), p.allIn?"allin":"");
     announceAction(p, p.allIn?"allin":(prevBet===0?"bet":"raise"), target, true);
     log(`<b>你</b>（${p.pos}）${prevBet===0?"下注":"加注到"} <span class="m">${fmt(target)}</span>`);
   }
@@ -1421,9 +1475,10 @@ function botTurn(idx){
   }
   // 跟注
   const before = p.bet;
+  const potBefore = pot;
   commit(p, currentBet);
   const amt = p.bet - before;
-  sfx("chip"); showTag(idx, p.allIn?"ALL-IN":"CALL "+fmt(p.bet), p.allIn?"allin":"");
+  chipSfx(amt, potBefore, p.allIn); showTag(idx, p.allIn?"ALL-IN":"CALL "+fmt(p.bet), p.allIn?"allin":"");
   announceAction(p, p.allIn?"allin":"call", p.allIn? p.bet : amt);
   log(`<b>${p.name}</b>（${p.pos}）跟注 <span class="m">${fmt(amt)}</span>`);
   afterAction(idx);
@@ -1440,10 +1495,11 @@ function betSize(p, strength, isRaise){
 }
 function doBotRaise(p, idx, target, wasRaise){
   const prevBet = currentBet;
+  const potBefore = pot, betBefore = p.bet;
   target = Math.min(target, p.bet + p.stack);
   if(target <= currentBet){ // 钱不够加注 → 变跟注/all-in
     const before = p.bet; commit(p, p.bet + p.stack);
-    sfx("chip"); showTag(idx,"ALL-IN","allin");
+    chipSfx(p.bet - before, potBefore, true); showTag(idx,"ALL-IN","allin");
     announceAction(p,"allin", p.bet);
     log(`<b>${p.name}</b>（${p.pos}）全下 <span class="m">${fmt(p.bet)}</span>`);
     afterAction(idx); return;
@@ -1454,7 +1510,7 @@ function doBotRaise(p, idx, target, wasRaise){
   currentBet = target; lastAggressor = idx;
   players.forEach(o=>{ if(o!==p && !o.folded && !o.allIn) o.acted = (o.bet===currentBet); });
   p.acted = true;
-  sfx("chip");
+  chipSfx(prevBet===0 ? target - betBefore : raiseSize, prevBet===0 ? potBefore : potBefore + (prevBet - betBefore), p.allIn);
   showTag(idx, p.allIn?"ALL-IN "+fmt(target):(prevBet===0?"BET ":"RAISE ")+fmt(target), p.allIn?"allin":"");
   announceAction(p, p.allIn?"allin":(prevBet===0?"bet":"raise"), target, true);
   log(`<b>${p.name}</b>（${p.pos}）${prevBet===0?"下注":"加注到"} <span class="m">${fmt(target)}</span>`);
