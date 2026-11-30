@@ -1,33 +1,31 @@
-# 德州扑克练习游戏
+# Texas Hold'em Practice Game
 
-网页版，9 人桌，GGPoker 风格。你对 8 个职业牌手 AI：Sia the Bot、谭轩、Alan Keating、Daniel Negreanu、Phil Ivey、Phil Hellmuth、Doyle Brunson、Tom Dwan。
+Test project. Web-based Texas Hold'em practice game, 9-player table, GGPoker-style. Play against 8 AI opponents: Sia the Bot, Tan Xuan, Alan Keating, Daniel Negreanu, Phil Ivey, Phil Hellmuth, Doyle Brunson, Tom Dwan.
 
-- 每人初始筹码 $10,000，盲注 $50/$100
-- 完整流程：翻前 / 翻牌 / 转牌 / 河牌、边池、全下、摊牌比牌，输光可一键补码
-- 每次下注语音播报「位置 + 玩家 + 动作 + 金额（美金）」，如「Cut Off 位 Tom Dwan call 100 美金」
-- AI 行动前会思考 2.2~6.5 秒，座位下有思考进度条
-- 语音自动优先选系统里最自然的中文语音，播报和音效可单独开关
-- 打开网页直接玩，不用安装、不用登录
+- Each player starts with $10,000 in chips, blinds $50/$100
+- Full flow: preflop / flop / turn / river, side pots, all-in, showdown, rebuy when busted
+- Every bet is announced by voice: position + player + action + amount in USD, for example "Cut Off, Tom Dwan, call 100 USD"
+- AI players think for about 2.2-6.5 seconds before acting, with a thinking progress bar
+- Voice announcements prefer the most natural Chinese voice available on the device, voice and sound effects can be toggled separately
+- Open the page and play, no install, no login
 
-## 在 Mac 上安装
+## Run locally
 
 ```bash
-cd ~
 git clone https://github.com/cooollikeac/texas-holdem-practice.git
 cd texas-holdem-practice
 ./install.sh
 ```
 
-装好后打开：
+Then open:
 
-- 局域网 / WG 连回家：http://<这台 Mac 的局域网 IP>:8080/
-- 本机：http://127.0.0.1:8080/
+- http://127.0.0.1:8080/
 
-`install.sh` 会用 python3 在 8080 端口起服务，并装一个开机自启 LaunchDaemon（com.ac.poker），重启后自动恢复。
+`install.sh` starts a local static server with python3 on port 8080, and installs an auto-start service so it resumes after restart.
 
-停掉：
+Stop:
 
 ```bash
-launchctl unload /Library/LaunchDaemons/com.ac.poker.plist
+launchctl unload /Library/LaunchDaemons/com.texas-holdem-practice.plist
 kill $(cat poker.pid)
 ```
