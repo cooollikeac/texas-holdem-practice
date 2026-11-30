@@ -213,6 +213,17 @@
   }
   .actionbar .hintline{font-size:14.5px;color:var(--muted);min-height:21px;text-align:center}
   .actionbar .hintline b{color:var(--gold)}
+  /* 中牌提示：黄色边框框架（Pokerist 式），发完公共牌后显示你当前成牌 */
+  .hand-hint{
+    display:none;border:2px solid var(--gold);border-radius:12px;text-align:center;
+    background:linear-gradient(180deg, rgba(245,197,24,.20), rgba(245,197,24,.07));
+    color:#ffe97a;padding:9px 14px;font-size:16.5px;font-weight:800;letter-spacing:.6px;
+    box-shadow:0 0 16px rgba(245,197,24,.30), inset 0 0 12px rgba(245,197,24,.12);
+  }
+  .hand-hint.show{display:block;animation:pop2 .2s ease both}
+  .hand-hint .en{font-size:12.5px;font-weight:700;color:#f5c518;letter-spacing:2px;margin-left:7px;opacity:.9}
+  .hand-hint .draw{color:#9be15d}
+  @keyframes pop2{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
   .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
   .abtn{
     flex:1 1 120px;max-width:230px;border:none;border-radius:12px;color:#fff;
@@ -336,6 +347,7 @@
     </div>
 
     <div class="actionbar">
+      <div class="hand-hint" id="uiHandHint" role="status" aria-live="polite"></div>
       <div class="hintline" id="uiHint">点下方「开始新一手」发牌。每位玩家初始筹码 <b>$10,000</b>。</div>
       <div class="btnrow" id="rowMain">
         <button class="abtn btn-deal" id="btnDeal">▶ 开始新一手</button>
@@ -366,7 +378,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「庄家位 谭轩 下注 5000 美元」。播报用的是<b>简体中文预录语音包</b>：全中文口播，动作念「弃牌、让牌、跟注、下注、加注、全下」，外国选手的名字也按中文译名念（如菲尔·艾维、汤姆·德万），金额按中文读法念（如一万二千五百美元），不是英文语音包，也不是浏览器自带朗读；语音包没加载好时会自动回退浏览器简体中文语音。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「庄家位 谭轩 下注 5000 美元」。播报用的是<b>简体中文预录语音包</b>：全中文口播，动作念「弃牌、让牌、跟注、下注、加注、全下」，外国选手的名字也按中文译名念（如菲尔·艾维、汤姆·德万）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字；所有语音片段都剪掉了头尾空白、几乎无缝拼接，句内不停顿，一句话连贯念完，不是英文语音包，也不是浏览器自带朗读；语音包没加载好时会自动回退浏览器简体中文语音（金额同样念中文整字）。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -520,14 +532,39 @@ if("speechSynthesis" in window){
   // Chrome 长句播报偶尔会自己暂停，定时 resume 一下保稳
   setInterval(()=>{ try{ if(speechSynthesis.speaking && !speechSynthesis.paused) speechSynthesis.resume(); }catch(e){} }, 5000);
 }
-const fmtSpeak = n => String(Math.round(n)); // 口播金额：纯数字，不带千分位逗号
+/* 金额口播：中文数字整字（一万二千五百），回退朗读时念一整个数，绝不逐位念阿拉伯数字 */
+function numToZh(n){
+  n = Math.round(Math.abs(n) || 0);
+  if(n === 0) return "零";
+  const D = "零一二三四五六七八九";
+  function g4(v, leading){
+    let s = "", started = false, zp = false;
+    const th = Math.floor(v/1000), hu = Math.floor(v%1000/100), te = Math.floor(v%100/10), on = v%10;
+    if(th){ s += D[th] + "千"; started = true; }
+    if(hu){ if(zp){ s += "零"; zp = false; } s += D[hu] + "百"; started = true; }
+    else if(started && (te || on)) zp = true;
+    if(te){ if(zp){ s += "零"; zp = false; } if(!(te === 1 && !started && leading)) s += D[te]; s += "十"; started = true; }
+    else if(started && on) zp = true;
+    if(on){ if(zp) s += "零"; s += D[on]; }
+    return s;
+  }
+  if(n < 10000) return g4(n, true);
+  const hi = Math.floor(n/10000), lo = n % 10000;
+  let s = g4(hi, true) + "万";
+  if(lo) s += (lo < 1000 ? "零" : "") + g4(lo, false);
+  return s;
+}
+const fmtSpeak = n => numToZh(n);
 
 /* ---------------- 简体中文预录语音包（片段拼接播报） ----------------
    播报不用浏览器自带朗读，也不用英文语音：选手名（外国选手用中文译名）、
-   位置、动作（弃牌/让牌/跟注/下注/加注到/全下）、金额数字、花色点数、牌型这些
-   固定片段全部用简体中文语音预先录好（assets/voice/*.mp3，共 100 段，同一个中文音色），
-   播报时按句拼接播放，片段间隔收得很短，听感接近真人解说连贯说话。
-   语音包没加载好或某片段缺失时，自动回退到浏览器简体中文语音，不会哑火。 */
+   位置、动作（弃牌/让牌/跟注/下注/加注到/全下）、花色点数、牌型这些固定片段
+   全部用简体中文语音预先录好（assets/voice/*.mp3，同一个中文音色）。
+   金额不逐位拼数字：数字和单位录在同一段里（一百、二千、五百、二十…整块片段），
+   一个金额最多拼 3~4 块就是一整个数；所有片段都剪掉了头尾空白，拼接几乎无缝，
+   句内不停顿、句间只留短口气，听感是连贯的一整句话，不是逐字蹦。
+   语音包没加载好或某片段缺失时，自动回退到浏览器简体中文语音（金额同样转成
+   中文数字整字念），不会哑火。 */
 const NAME_FRAGS = {
   "谭轩":["name_tanxuan"], "郭东":["name_guodong"], "李超":["name_lichao"],
   "Tony Lin 任林":["name_tonylin","name_renlin"], "朱跃":["name_zhuyue"], "陈昊":["name_chenhao"],
@@ -558,31 +595,37 @@ const NAME_SPEAK_ZH = {
   "Maria Ho 何亭玉":"玛丽亚·何", "Tony Lin 任林":"托尼·林", "你（AC）":"你"
 };
 function zhName(name){ return NAME_SPEAK_ZH[name] || name; }
-const DIGIT_FRAGS = ["num_0","num_1","num_2","num_3","num_4","num_5","num_6","num_7","num_8","num_9"];
-/* 金额 → 中文读法片段（一万二千五百 式），零的补位按中文读数规则处理 */
-function group4Frags(v, top){
-  const D = DIGIT_FRAGS, out = [];
+/* 金额 → 整块数字片段：数字和单位录在同一段里（一百、二千、五百、二十、九十…），
+   一个金额最多拼 3~4 块就是一整个数连贯念出来，不再把单个数字逐位拼。
+   零的补位按中文读数规则处理；所有片段都剪掉了头尾空白，拼接几乎无缝。 */
+function group4Frags(v, leading){
+  const out = [];
   let started = false, zeroPend = false;
   const th = Math.floor(v/1000), hu = Math.floor(v%1000/100), te = Math.floor(v%100/10), on = v%10;
-  if(th){ out.push(D[th], "num_1000"); started = true; }
-  if(hu){ if(zeroPend){ out.push("num_0"); zeroPend = false; } out.push(D[hu], "num_100"); started = true; }
+  if(th){ out.push("q" + th*1000); started = true; }
+  if(hu){ if(zeroPend){ out.push("n0"); zeroPend = false; } out.push("b" + hu*100); started = true; }
   else if(started && (te || on)) zeroPend = true;
-  if(te){ if(zeroPend){ out.push("num_0"); zeroPend = false; } if(!(te === 1 && !started && top)) out.push(D[te]); out.push("num_10"); started = true; }
+  if(te){
+    if(zeroPend){ out.push("n0"); zeroPend = false; }
+    if(te === 1){ if(started || !leading) out.push("d1"); out.push("sh10"); }
+    else out.push("t" + te*10);
+    started = true;
+  }
   else if(started && on) zeroPend = true;
-  if(on){ if(zeroPend) out.push("num_0"); out.push(D[on]); }
+  if(on){ if(zeroPend) out.push("n0"); out.push("d" + on); }
   return out;
 }
 function amountFrags(n){
   n = Math.round(Math.abs(n) || 0);
-  if(n === 0) return ["num_0"];
+  if(n === 0) return ["n0"];
   if(n < 10000) return group4Frags(n, true);
   const hi = Math.floor(n/10000), lo = n % 10000;
-  let out = group4Frags(hi, true).concat(["num_10000"]);
-  if(lo){ if(lo < 1000) out.push("num_0"); out = out.concat(group4Frags(lo, false)); }
+  let out = group4Frags(hi, true).concat(["wan"]);
+  if(lo){ if(lo < 1000) out.push("n0"); out = out.concat(group4Frags(lo, false)); }
   return out;
 }
 function cardFrags(c){
-  const rk = c.r === 10 ? "num_10" : (c.r < 10 ? DIGIT_FRAGS[c.r] : "rank_" + c.r);
+  const rk = c.r === 10 ? "sh10" : (c.r < 10 ? "d" + c.r : "rank_" + c.r);
   return ["suit_" + c.s, rk];
 }
 function nameFragsOf(p){ const f = NAME_FRAGS[p.name]; return f ? f.slice() : null; }
@@ -597,7 +640,10 @@ function allFragKeys(){
   ["verb_fold","verb_check","verb_call","verb_bet","verb_raise","verb_allin","verb_blindsb","verb_blindbb","noun_sb","noun_bb",
    "ph_winpot","ph_showdown","ph_newhand","ph_swap","ph_left","ph_join","ph_voiceon","ph_rebuy","ph_yourstack",
    "street_flop","street_turn","street_river","usd",
-   "num_0","num_1","num_2","num_3","num_4","num_5","num_6","num_7","num_8","num_9","num_10","num_100","num_1000","num_10000",
+   "d1","d2","d3","d4","d5","d6","d7","d8","d9","n0","sh10",
+   "t20","t30","t40","t50","t60","t70","t80","t90",
+   "b100","b200","b300","b400","b500","b600","b700","b800","b900",
+   "q1000","q2000","q3000","q4000","q5000","q6000","q7000","q8000","q9000","wan",
    "suit_0","suit_1","suit_2","suit_3","rank_11","rank_12","rank_13","rank_14",
    "hand_0","hand_1","hand_2","hand_3","hand_4","hand_5","hand_6","hand_7","hand_8"].forEach(k => s.add(k));
   return [...s];
@@ -627,7 +673,7 @@ function playFragSeq(frags, finish){
     src.buffer = buf; src.connect(ac.destination);
     try{ src.start(t); }catch(e){}
     activeSrcs.push(src);
-    t += buf.duration + 0.018; // 片段间隔收短，拼接更连贯、不一字一顿
+    t += buf.duration + 0.004; // 片段已剪掉头尾空白，几乎无缝拼接，一句话连贯念完
   });
   const ms = Math.max(60, (t - ac.currentTime) * 1000);
   setTimeout(() => { if(gen === packGen) finish(); }, ms);
@@ -650,7 +696,7 @@ function pumpSpeakQueue(){
   let done = false;
   const finish = () => {
     if(done) return; done = true;
-    setTimeout(()=>{ speakBusy = false; pumpSpeakQueue(); }, 420); // 句间停顿
+    setTimeout(()=>{ speakBusy = false; pumpSpeakQueue(); }, 250); // 句间停顿：短口气，不拖沓
   };
   // 优先预录语音包拼接；片段不全才回退浏览器朗读
   if(fragPackOK && fragsReady(item.frags)){ playFragSeq(item.frags, finish); return; }
@@ -680,15 +726,15 @@ function announceAction(p, verb, amount, isRaiseTo){
   const pos = POS_SPEAK[p.pos] || p.pos;
   let txt, spoken, opts = {};
   const nf = nameFragsOf(p), pf = POS_FRAGS[p.pos];
-  const seq = (nf && pf) ? [pf, 0.06, ...nf, 0.06] : null; // 语音包句头：位置 + 名字
+  const seq = (nf && pf) ? [pf, 0.02, ...nf, 0.015] : null; // 语音包句头：位置 + 名字
   const amt = () => [...amountFrags(amount), "usd"];
-  if(verb === "fold"){ txt = `${pos} ${p.name} 弃牌`; spoken = `${pos}，${zhName(p.name)}，弃牌。`; if(seq) opts.frags = [...seq, "verb_fold"]; }
-  else if(verb === "check"){ txt = `${pos} ${p.name} 让牌`; spoken = `${pos}，${zhName(p.name)}，让牌。`; if(seq) opts.frags = [...seq, "verb_check"]; }
-  else if(verb === "call"){ txt = `${pos} ${p.name} 跟注 ${fmtPlain(amount)} 美元`; spoken = `${pos}，${zhName(p.name)}，跟注，${fmtSpeak(amount)} 美元。`; if(seq) opts.frags = [...seq, "verb_call", 0.02, ...amt()]; }
-  else if(verb === "allin"){ txt = `${pos} ${p.name} 全下 ${fmtPlain(amount)} 美元！`; spoken = `${pos}，${zhName(p.name)}，全下，${fmtSpeak(amount)} 美元！`; opts = { rate:0.92, pitch:1.06 }; if(seq) opts.frags = [...seq, "verb_allin", 0.02, ...amt()]; }
-  else if(verb === "blind"){ txt = `${pos} ${p.name} 下${p.pos==="SB"?"小盲":"大盲"} ${fmtPlain(amount)} 美元`; spoken = `${pos}，${zhName(p.name)}，下${p.pos==="SB"?"小盲":"大盲"}，${fmtSpeak(amount)} 美元。`; if(seq) opts.frags = [...seq, p.pos==="SB" ? "verb_blindsb" : "verb_blindbb", 0.02, ...amt()]; }
-  else if(verb === "raise"){ txt = `${pos} ${p.name} 加注到 ${fmtPlain(amount)} 美元`; spoken = `${pos}，${zhName(p.name)}，加注到，${fmtSpeak(amount)} 美元。`; if(seq) opts.frags = [...seq, "verb_raise", 0.02, ...amt()]; }
-  else { txt = `${pos} ${p.name} 下注 ${fmtPlain(amount)} 美元`; spoken = `${pos}，${zhName(p.name)}，下注，${fmtSpeak(amount)} 美元。`; if(seq) opts.frags = [...seq, "verb_bet", 0.02, ...amt()]; }
+  if(verb === "fold"){ txt = `${pos} ${p.name} 弃牌`; spoken = `${pos}${zhName(p.name)}弃牌。`; if(seq) opts.frags = [...seq, "verb_fold"]; }
+  else if(verb === "check"){ txt = `${pos} ${p.name} 让牌`; spoken = `${pos}${zhName(p.name)}让牌。`; if(seq) opts.frags = [...seq, "verb_check"]; }
+  else if(verb === "call"){ txt = `${pos} ${p.name} 跟注 ${fmtPlain(amount)} 美元`; spoken = `${pos}${zhName(p.name)}，跟注${fmtSpeak(amount)}美元。`; if(seq) opts.frags = [...seq, "verb_call", 0.01, ...amt()]; }
+  else if(verb === "allin"){ txt = `${pos} ${p.name} 全下 ${fmtPlain(amount)} 美元！`; spoken = `${pos}${zhName(p.name)}，全下${fmtSpeak(amount)}美元！`; opts = { rate:0.92, pitch:1.06 }; if(seq) opts.frags = [...seq, "verb_allin", 0.01, ...amt()]; }
+  else if(verb === "blind"){ txt = `${pos} ${p.name} 下${p.pos==="SB"?"小盲":"大盲"} ${fmtPlain(amount)} 美元`; spoken = `${pos}${zhName(p.name)}，下${p.pos==="SB"?"小盲":"大盲"}${fmtSpeak(amount)}美元。`; if(seq) opts.frags = [...seq, p.pos==="SB" ? "verb_blindsb" : "verb_blindbb", 0.01, ...amt()]; }
+  else if(verb === "raise"){ txt = `${pos} ${p.name} 加注到 ${fmtPlain(amount)} 美元`; spoken = `${pos}${zhName(p.name)}，加注到${fmtSpeak(amount)}美元。`; if(seq) opts.frags = [...seq, "verb_raise", 0.01, ...amt()]; }
+  else { txt = `${pos} ${p.name} 下注 ${fmtPlain(amount)} 美元`; spoken = `${pos}${zhName(p.name)}，下注${fmtSpeak(amount)}美元。`; if(seq) opts.frags = [...seq, "verb_bet", 0.01, ...amt()]; }
   speak(txt, spoken, opts);
 }
 /* 公共牌口播：全中文念法，花色念中文，点数 J/Q/K/A 念勾、圈、凯、尖 */
@@ -772,6 +818,39 @@ function evalBest(cards){
 }
 function cmpArr(a,b){ const n = Math.max(a.length,b.length); for(let i=0;i<n;i++){ const d=(a[i]||0)-(b[i]||0); if(d) return d; } return 0; }
 const HAND_NAMES = ["高牌","一对","两对","三条","顺子","同花","葫芦","四条","同花顺"];
+const HAND_NAMES_EN = ["HIGH CARD","PAIR","TWO PAIR","THREE OF A KIND","STRAIGHT","FLUSH","FULL HOUSE","FOUR OF A KIND","STRAIGHT FLUSH"];
+/* 中牌提示（Pokerist 式）：发完公共牌后算出你当前最好的成牌，黄色框架显示；
+   没成顺子以上时再附带听牌提示（听同花 / 听顺子） */
+function heroHandText(){
+  const p = players[0];
+  if(!p || p.cards.length < 2 || board.length < 3 || p.folded) return "";
+  const v = evalBest([...p.cards, ...board]);
+  const cat = v[0], R = r => RANKS[r-2];
+  let main, detail = "";
+  if(cat === 8){ main = v[1] === 14 ? "皇家同花顺" : "同花顺"; detail = v[1] === 14 ? "" : `${R(v[1])}高`; }
+  else if(cat === 7){ main = "四条"; detail = `四条${R(v[1])}`; }
+  else if(cat === 6){ main = "葫芦"; detail = `${R(v[1])}带${R(v[2])}`; }
+  else if(cat === 5){ main = "同花"; detail = `${R(v[1])}高`; }
+  else if(cat === 4){ main = "顺子"; detail = `${R(v[1])}高`; }
+  else if(cat === 3){ main = "三条"; detail = `三条${R(v[1])}`; }
+  else if(cat === 2){ main = "两对"; detail = `对${R(v[1])} · 对${R(v[2])}`; }
+  else if(cat === 1){ main = "一对"; detail = `对${R(v[1])}`; }
+  else { main = "高牌"; detail = `${R(v[1])}高`; }
+  let html = `🃏 ${main}<span class="en">${cat === 8 && v[1] === 14 ? "ROYAL FLUSH" : HAND_NAMES_EN[cat]}</span>`;
+  if(detail) html += ` <span style="color:#fff;font-size:14.5px">· ${detail}</span>`;
+  if(board.length < 5 && cat < 4){
+    const all = [...p.cards, ...board];
+    const sc = [0,0,0,0]; all.forEach(c => sc[c.s]++);
+    const draws = [];
+    if(Math.max(...sc) === 4) draws.push("听同花");
+    const ranks = new Set(all.map(c => c.r)); if(ranks.has(14)) ranks.add(1);
+    let sd = false;
+    for(let hi = 5; hi <= 14 && !sd; hi++){ let cnt = 0; for(let r = hi-4; r <= hi; r++) if(ranks.has(r)) cnt++; if(cnt === 4) sd = true; }
+    if(sd) draws.push("听顺子");
+    if(draws.length) html += ` <span class="draw">· ${draws.join(" · ")}</span>`;
+  }
+  return html;
+}
 /* 翻前强度 0..1（Chen 公式改） */
 function preflopStrength(c1, c2, posIdx){
   const hi = Math.max(c1.r,c2.r), lo = Math.min(c1.r,c2.r);
@@ -858,6 +937,13 @@ function render(){
   }
   bc.innerHTML = html;
   $("#uiPot").textContent = fmt(pot);
+  // 中牌提示（黄色框架）：有公共牌且你还在局中时，实时显示你当前成牌
+  const hhEl = $("#uiHandHint");
+  if(hhEl){
+    const hh = (handInProgress || street === "showdown") ? heroHandText() : "";
+    if(hh){ hhEl.innerHTML = hh; hhEl.classList.add("show"); }
+    else { hhEl.innerHTML = ""; hhEl.classList.remove("show"); }
+  }
   $("#uiMyStack").textContent = fmt(players[0].stack);
   $("#uiHandNo").textContent = handNo;
   const streetNames = {preflop:"翻牌前 PREFLOP", flop:"翻牌圈 FLOP", turn:"转牌圈 TURN", river:"河牌圈 RIVER", showdown:"摊牌 SHOWDOWN", idle:"等待开局"};
@@ -922,14 +1008,14 @@ function announceLineupChange(left, joined){
   const lf = left.map(nm => NAME_FRAGS[nm]), jf = joined.map(nm => NAME_FRAGS[nm]);
   let swapFrags = null;
   if(lf.every(Boolean) && jf.every(Boolean)){
-    swapFrags = ["ph_swap", 0.14];
-    lf.forEach(a => swapFrags.push(...a, 0.07));
-    swapFrags.push("ph_left", 0.16, "ph_join", 0.10);
-    jf.forEach(a => swapFrags.push(...a, 0.07));
+    swapFrags = ["ph_swap", 0.08];
+    lf.forEach(a => swapFrags.push(...a, 0.03));
+    swapFrags.push("ph_left", 0.10, "ph_join", 0.05);
+    jf.forEach(a => swapFrags.push(...a, 0.03));
   }
   speak(
     display,
-    `换人了。${left.map(zhName).join("，")}，离桌。新加入的是，${joined.map(zhName).join("，")}。`,
+    `换人了，${left.map(zhName).join("、")}离桌，新加入${joined.map(zhName).join("、")}。`,
     { rate:0.92, pitch:1.02, frags: swapFrags }
   );
 }
@@ -978,14 +1064,14 @@ function startHand(){
       const sbN = nameFragsOf(sbP), bbN = nameFragsOf(bbP);
       let handFrags = null;
       if(sbN && bbN && POS_FRAGS[sbP.pos] && POS_FRAGS[bbP.pos]){
-        handFrags = ["ph_newhand", 0.16,
-          POS_FRAGS[sbP.pos], 0.08, ...sbN, 0.08, "noun_sb", 0.04, ...amountFrags(SB), "usd",
-          0.20,
-          POS_FRAGS[bbP.pos], 0.08, ...bbN, 0.08, "noun_bb", 0.04, ...amountFrags(BB), "usd"];
+        handFrags = ["ph_newhand", 0.08,
+          POS_FRAGS[sbP.pos], 0.03, ...sbN, 0.02, "noun_sb", 0.01, ...amountFrags(SB), "usd",
+          0.12,
+          POS_FRAGS[bbP.pos], 0.03, ...bbN, 0.02, "noun_bb", 0.01, ...amountFrags(BB), "usd"];
       }
       speak(
         `新的一手开始 · ${sbP.name} 小盲 ${SB} · ${bbP.name} 大盲 ${BB}`,
-        `新的一手开始。${POS_SPEAK[sbP.pos]}，${zhName(sbP.name)}，小盲，${SB} 美元。${POS_SPEAK[bbP.pos]}，${zhName(bbP.name)}，大盲，${BB} 美元。`,
+        `新的一手开始，${POS_SPEAK[sbP.pos]}${zhName(sbP.name)}下小盲${fmtSpeak(SB)}美元，${POS_SPEAK[bbP.pos]}${zhName(bbP.name)}下大盲${fmtSpeak(BB)}美元。`,
         { rate:0.92, pitch:1.02, frags: handFrags }
       );
       setTimeout(()=>nextAction((dealerIdx+3)%9), 1800);
@@ -1095,11 +1181,11 @@ function advanceStreet(){
   const names = {flop:"翻牌", turn:"转牌", river:"河牌"};
   const boardTxt = board.map(c=>RANKS[c.r-2]+SUITS[c.s]).join(" ");
   if(street==="flop"){
-    const ff = ["street_flop", 0.12];
-    board.forEach((c,i)=>{ if(i) ff.push(0.07); ff.push(...cardFrags(c)); });
+    const ff = ["street_flop", 0.05];
+    board.forEach((c,i)=>{ if(i) ff.push(0.02); ff.push(...cardFrags(c)); });
     speak(`翻牌：${boardTxt}`, `翻牌来了，${board.map(cardSpeak).join("，")}。`, { rate:0.92, pitch:1.03, frags: ff });
   } else {
-    const sf = [street==="turn" ? "street_turn" : "street_river", 0.12, ...cardFrags(board[board.length-1])];
+    const sf = [street==="turn" ? "street_turn" : "street_river", 0.05, ...cardFrags(board[board.length-1])];
     speak(`${names[street]}：${boardTxt}`, `${names[street]}，${cardSpeak(board[board.length-1])}。`, { rate:0.92, pitch:1.03, frags: sf });
   }
   log(`<b>${names[street]}</b>：${boardTxt} · 底池 <span class="m">${fmt(pot)}</span>`, "sys");
@@ -1314,7 +1400,7 @@ function finishByFold(){
   showTag(players.indexOf(winner), "WIN "+fmt(total), "win");
   sfx("win");
   const wN = nameFragsOf(winner);
-  speak(`${winner.name} 赢下底池 ${fmtPlain(total)} 美元`, `${zhName(winner.name)}，赢下底池，${fmtSpeak(total)} 美元。`, { rate:0.90, pitch:1.08, frags: wN ? [...wN, 0.10, "ph_winpot", 0.05, ...amountFrags(total), "usd"] : null });
+  speak(`${winner.name} 赢下底池 ${fmtPlain(total)} 美元`, `${zhName(winner.name)}赢下底池，${fmtSpeak(total)}美元。`, { rate:0.90, pitch:1.08, frags: wN ? [...wN, 0.04, "ph_winpot", 0.02, ...amountFrags(total), "usd"] : null });
   log(`🏆 <b>${winner.name}</b> 赢下底池 <span class="m">${fmt(total)}</span>（其他人全部弃牌）`, "win");
   showResult(`🏆 <b>${winner.name}</b> 赢下底池 <b style="color:var(--gold)">${fmt(total)}</b><br>其他玩家全部弃牌${winner.isHero?"，漂亮！":"。"}`);
   endHandUI();
@@ -1348,8 +1434,8 @@ function showdown(){
     const mwN = nameFragsOf(mainWin), mwAmt = wins[players.indexOf(mainWin)];
     speak(
       `摊牌 · ${mainWin.name} 以${HAND_NAMES[mv[0]]}赢下 ${fmtPlain(mwAmt)} 美元`,
-      `摊牌了。${zhName(mainWin.name)}，${HAND_NAMES[mv[0]]}，赢下底池，${fmtSpeak(mwAmt)} 美元。`,
-      { rate:0.90, pitch:1.08, frags: mwN ? ["ph_showdown", 0.14, ...mwN, 0.10, "hand_" + mv[0], 0.10, "ph_winpot", 0.05, ...amountFrags(mwAmt), "usd"] : null }
+      `摊牌了，${zhName(mainWin.name)}以${HAND_NAMES[mv[0]]}赢下底池，${fmtSpeak(mwAmt)}美元。`,
+      { rate:0.90, pitch:1.08, frags: mwN ? ["ph_showdown", 0.06, ...mwN, 0.04, "hand_" + mv[0], 0.04, "ph_winpot", 0.02, ...amountFrags(mwAmt), "usd"] : null }
     );
   }
   const revealTxt = players.filter(p=>!p.folded && p.cards.length).map(p=>{
@@ -1413,7 +1499,7 @@ $("#btnRebuy").addEventListener("click", ()=>{
   players[0].stack = START_STACK;
   render();
   toast(`已补码到 ${fmt(START_STACK)}`);
-  speak(`补码成功，你的筹码 ${fmtPlain(START_STACK)} 美元`, `补码成功，你的筹码，${fmtSpeak(START_STACK)} 美元。`, { rate:0.92, pitch:1.03, frags: ["ph_rebuy", 0.10, "ph_yourstack", 0.04, ...amountFrags(START_STACK), "usd"] });
+  speak(`补码成功，你的筹码 ${fmtPlain(START_STACK)} 美元`, `补码成功，你的筹码是${fmtSpeak(START_STACK)}美元。`, { rate:0.92, pitch:1.03, frags: ["ph_rebuy", 0.04, "ph_yourstack", 0.01, ...amountFrags(START_STACK), "usd"] });
   log(`你补码到 <span class="m">${fmt(players[0].stack)}</span>`, "sys");
 });
 
