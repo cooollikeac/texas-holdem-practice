@@ -1,8 +1,13 @@
 # Changelog
 
-## V1.1 — 2026-11-30 (current)
+## V1.3 — 2026-11-30 (current)
 
-All changes so far, in one place. Previous versions are not listed separately; everything below is included in V1.1.
+All changes so far, in one place. Previous versions are not listed separately; everything below is included in V1.3.
+
+### New in V1.3
+- Betting sounds fully regenerated (WebAudio, synthesized live, no recordings, no previous chip sounds): three tiers split at a full pot — at or below a full pot is a light, short single point sound; over a full pot is a louder, more noticeable double rising alert; all-in is a serious alert, a low heavy thud followed by three urgent alarm tones. Pure sound effect, not voice. Blinds always use the light tier.
+- 16:9 one-screen layout: on a desktop widescreen the whole page fits in one screen height, the table scales to fit, the side panel scrolls internally, and the bet buttons are visible without scrolling. A compact size is used on short screens such as 1366×768.
+- Fullscreen button in the top-right corner (⛶ 全屏). Click it to play fullscreen; press ESC to exit, and the button switches to “退出全屏”.
 
 ### Game
 - 9-player Texas Hold'em table, GGPoker-style, brand “AC德州现金桌” in the top-left. No GGPoker name, no “练习赛” wording anywhere. Version numbers are not shown in the game UI; they live only on GitHub tags / Releases.
@@ -29,10 +34,11 @@ All changes so far, in one place. Previous versions are not listed separately; e
 
 ### Sound effects
 - Check: hand knocking on the table (two knuckles, low thud with wooden resonance), replacing the old electronic beep.
-- Betting chips, in three tiers by size: up to a full pot (small bets, half pot, full pot) is a small scatter of a few chips, about 0.2s; over the pot is a bigger handful scattering, louder and longer; all-in is a unique biggest sound, a whole pile slamming down then scattering and settling. Raises are tiered by the raise amount vs the pot after calling (half-pot / full-pot raises are tier 1, 2x-pot raises are tier 2); any all-in is always tier 3.
+- Betting sounds, in three tiers by size (regenerated in V1.3, WebAudio synthesized, no recordings): at or below a full pot is a light, short single point sound; over a full pot is a louder double rising alert; all-in is a serious alert, a low heavy thud followed by three urgent alarm tones. Pure sound effect, not voice. Blinds always use the light tier. The earlier chip-scatter sounds (synthesized chip clacks, then Pixabay recordings 1号/3号) were removed.
+- A “ding” alert sounds when it is your turn to act. It follows the sound-effects toggle.
 - Deal, fold and win sounds unchanged. The sound-effects toggle controls the new sounds as well.
 
 ### Install / update
 - Runs locally on port 8080, open the page and play, no install, no login.
-- Update with one command in the project directory: `./update.sh` (pulls the latest version and restarts; run `chmod +x update.sh` first if needed).
+- Update with one command in the project directory: `./tnh-update` (pulls the latest version and restarts; run `chmod +x tnh-update` first if needed). Old `./update.sh` still works.
 - Public test-project wording in README / install script / repo description: no home device names, no WireGuard, no internal addresses, only the local open method.
