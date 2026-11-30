@@ -1,6 +1,6 @@
 #!/bin/bash
-# 德州扑克练习游戏 - 老 Mac 一键安装
-# 用法：在老 Mac 上 git clone 后，进目录跑：./install.sh
+# 德州扑克练习游戏 - Mac 一键安装
+# 用法：在 Mac 上 git clone 后，进目录跑：./install.sh
 # 作用：用 python3 在 8080 端口起一个本地静态服务器，并装一个开机自启 LaunchDaemon
 set -e
 cd "$(dirname "$0")"
@@ -27,7 +27,7 @@ if ! curl -sf -o /dev/null "http://127.0.0.1:$PORT/"; then
   exit 1
 fi
 
-# 3. 开机自启（需要 root，老 Mac 默认就是 root 登录）
+# 3. 开机自启（需要 root）
 PLIST="/Library/LaunchDaemons/com.ac.poker.plist"
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -58,6 +58,6 @@ launchctl load "$PLIST"
 
 echo ""
 echo "好了，打开就能玩："
-echo "  家里局域网 / WG 连回家：http://192.168.50.6:$PORT/"
+echo "  局域网 / WG：http://<这台 Mac 的局域网 IP>:$PORT/"
 echo "  本机：http://127.0.0.1:$PORT/"
 echo "停掉：launchctl unload $PLIST ; kill \$(cat poker.pid)"

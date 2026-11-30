@@ -1,4 +1,4 @@
-# 德州扑克练习游戏（私人练习用，不公开）
+# 德州扑克练习游戏
 
 网页版，9 人桌，GGPoker 风格。你对 8 个职业牌手 AI：Sia the Bot、谭轩、Alan Keating、Daniel Negreanu、Phil Ivey、Phil Hellmuth、Doyle Brunson、Tom Dwan。
 
@@ -9,7 +9,7 @@
 - 语音自动优先选系统里最自然的中文语音，播报和音效可单独开关
 - 打开网页直接玩，不用安装、不用登录
 
-## 在老 Mac 上安装（192.168.50.6）
+## 在 Mac 上安装
 
 ```bash
 cd ~
@@ -20,8 +20,8 @@ cd texas-holdem-practice
 
 装好后打开：
 
-- WG 连回家 / 家里局域网：http://192.168.50.6:8080/
-- 老 Mac 本机：http://127.0.0.1:8080/
+- 局域网 / WG 连回家：http://<这台 Mac 的局域网 IP>:8080/
+- 本机：http://127.0.0.1:8080/
 
 `install.sh` 会用 python3 在 8080 端口起服务，并装一个开机自启 LaunchDaemon（com.ac.poker），重启后自动恢复。
 
