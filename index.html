@@ -410,7 +410,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。轮到你行动时，会「叮」一声提醒你。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -733,7 +733,8 @@ function cardSpeak(c){ return `${SUIT_SPEAK[c.s]} ${RANK_SPEAK[c.r] || c.r}`; }
    check = 手敲桌面（WebAudio 合成）：指节敲木桌的闷响，连敲两下（低频重击 + 木质共鸣 + 指节脆响）
    下注 = WebAudio 全新合成的三档提示音（不用旧筹码声、不用录音），以「满池」为界：
           下注额 ≤ 底池 → 轻档（一声轻点）；下注额 > 底池 → 重档（更响的双声提示）；
-          all-in → 低沉重击 + 急促警报声。 */
+          all-in → 低沉重击 + 急促警报声。
+   call = 跟注不按金额分档，一律用满池那档响亮的筹码提示声，和 check 的敲桌声区分。 */
 let AC = null;
 function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==="suspended") AC.resume(); return AC; }
 function beep(freq, t0, dur, type, gain){
@@ -849,6 +850,14 @@ function chipSfx(amount, potBefore, isAllIn){
   if(isAllIn){ sfxBetAllIn(); return; }
   const a = amount||0, p = potBefore||0;
   if(p > 0 && a > p) sfxBetHeavy(); else sfxBetLight();
+}
+/* call 专用：跟注（call / 翻前 limp）也是把筹码推入池中，不按跟注额大小走轻档，
+   一律播放满池下注那档响亮的筹码提示声（重档双声），和 check 的敲桌声明确区分；
+   若这次跟注把筹码推光（all-in），仍走 all-in 警报档。 */
+function callSfx(isAllIn){
+  if(!soundOn) return;
+  if(isAllIn){ sfxBetAllIn(); return; }
+  sfxBetHeavy();
 }
 /* 轮到你行动的提醒：清脆的「叮」——基频 + 两层泛音的钟声，短促不刺耳 */
 function sfxDing(){
@@ -1407,7 +1416,7 @@ function heroAction(type, raiseTo){
     const potBefore = pot;
     commit(p, currentBet);
     const amt = p.bet - before;
-    chipSfx(amt, potBefore, p.allIn); showTag(0, p.allIn?"ALL-IN":"CALL "+fmt(p.bet), p.allIn?"allin":"");
+    callSfx(p.allIn); showTag(0, p.allIn?"ALL-IN":"CALL "+fmt(p.bet), p.allIn?"allin":"");
     announceAction(p, p.allIn?"allin":"call", p.allIn? p.bet : amt);
     log(`<b>你</b>（${p.pos}）跟注 <span class="m">${fmt(amt)}</span>`);
   } else if(type==="raise"){
@@ -1494,7 +1503,7 @@ function botTurn(idx){
   const potBefore = pot;
   commit(p, currentBet);
   const amt = p.bet - before;
-  chipSfx(amt, potBefore, p.allIn); showTag(idx, p.allIn?"ALL-IN":"CALL "+fmt(p.bet), p.allIn?"allin":"");
+  callSfx(p.allIn); showTag(idx, p.allIn?"ALL-IN":"CALL "+fmt(p.bet), p.allIn?"allin":"");
   announceAction(p, p.allIn?"allin":"call", p.allIn? p.bet : amt);
   log(`<b>${p.name}</b>（${p.pos}）跟注 <span class="m">${fmt(amt)}</span>`);
   afterAction(idx);
