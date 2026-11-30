@@ -23,6 +23,14 @@ Then open:
 
 `install.sh` starts a local static server with python3 on port 8080, and installs an auto-start service so it resumes after restart.
 
+## Update
+
+```bash
+./update.sh
+```
+
+Pulls the latest version and restarts the server, no reinstall needed.
+
 Stop:
 
 ```bash
