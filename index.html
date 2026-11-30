@@ -322,6 +322,32 @@
     .abtn{font-size:15.5px}
     .stat-chip.hideS{display:none}
   }
+
+  /* ---------- 一屏布局（桌面 16:9）：整页锁在视口高度内，不用滚轮，下注按钮始终可见 ---------- */
+  @media (min-width:981px){
+    body{height:100vh;height:100dvh;overflow:hidden}
+    .layout{min-height:0}
+    .table-wrap{min-height:0}
+    .table{min-height:0}
+    .side{overflow-y:auto;min-height:0}
+  }
+  /* 矮屏（如 1366×768）紧凑档：牌、头像、按钮略缩小，保证一屏放得下 */
+  @media (min-width:981px) and (max-height:860px){
+    .topbar{padding:6px 14px}
+    .layout{padding:8px 12px;gap:10px}
+    .table-wrap{padding:8px}
+    .table{margin:24px 26px 18px}
+    .card{width:56px;height:78px;font-size:18px}
+    .card .suit{font-size:20px}
+    .board-cards{min-height:82px;gap:6px}
+    .seat{width:180px}
+    .seat .avatar{width:46px;height:46px}
+    .actionbar{margin-top:9px;padding:9px 10px;gap:7px}
+    .actionbar .hintline{font-size:13.5px;min-height:19px}
+    .abtn{padding:9px 10px;font-size:15.5px}
+    .hand-hint{padding:7px 12px;font-size:15px}
+    .log{max-height:180px}
+  }
 </style>
 </head>
 <body>
@@ -335,6 +361,7 @@
   <button class="tbtn" id="btnVoice" aria-pressed="true">🔊 语音播报：开</button>
   <button class="tbtn" id="btnSound" aria-pressed="true">🎵 音效：开</button>
   <button class="tbtn" id="btnRebuy">💰 充值 $10,000</button>
+  <button class="tbtn" id="btnFullscreen" aria-pressed="false" title="全屏打牌，全屏后按 ESC 退出">⛶ 全屏</button>
 </header>
 
 <div class="layout">
@@ -383,7 +410,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效统一为一个筹码声，不分大小、不分档。轮到你行动时，会「叮」一声提醒你。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。轮到你行动时，会「叮」一声提醒你。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -704,8 +731,9 @@ function cardSpeak(c){ return `${SUIT_SPEAK[c.s]} ${RANK_SPEAK[c.r] || c.r}`; }
 
 /* ---------------- 音效 ----------------
    check = 手敲桌面（WebAudio 合成）：指节敲木桌的闷响，连敲两下（低频重击 + 木质共鸣 + 指节脆响）
-   chip  = 最初版本（v12）的下注音效：三声错开的三角波脆响。所有下注、跟注、加注、
-           盲注和 all-in 全部统一用这一个声音，不分档、不用录音。 */
+   下注 = WebAudio 全新合成的三档提示音（不用旧筹码声、不用录音），以「满池」为界：
+          下注额 ≤ 底池 → 轻档（一声轻点）；下注额 > 底池 → 重档（更响的双声提示）；
+          all-in → 低沉重击 + 急促警报声。 */
 let AC = null;
 function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==="suspended") AC.resume(); return AC; }
 function beep(freq, t0, dur, type, gain){
@@ -776,17 +804,51 @@ function unlockAudio(){
   }catch(e){}
 }
 ["pointerdown","touchend","click"].forEach(ev=>document.addEventListener(ev, unlockAudio, { passive:true }));
-/* 下注音效：最初版本（v12）的那一个 —— 三声错开的三角波脆响。
-   所有下注动作（盲注、下注、跟注、加注、all-in）不论金额大小、
-   不论底池，全部只放这一个声音，不分档、不用录音。 */
-function sfxChip(){
-  if(!soundOn) return;
-  beep(2100,0,.05,"triangle",.10); beep(1500,.045,.06,"triangle",.09); beep(2600,.09,.05,"triangle",.07);
+/* 下注音效三档（WebAudio 合成，全新声音，不是旧筹码脆响、不用录音文件）：
+   ① 轻档 —— 一声很轻的短促点响，只作确认，不抢注意力；
+   ② 重档 —— 两声上扬提示，音量明显更大、更有提醒感；
+   ③ all-in —— 低沉重击开场 + 三声高低交替的急促警报，是「有人全下」的严重提示音（纯音效，不是语音）。 */
+function sfxBetLight(){
+  const ac = audio(); if(!ac || !soundOn) return;
+  const t = ac.currentTime + 0.01;
+  const src = ac.createBufferSource(); src.buffer = getNoiseBuffer(ac);
+  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 1.4;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.10, t+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+0.06);
+  src.connect(bp); bp.connect(g); g.connect(ac.destination);
+  src.start(t, Math.random()*0.4); src.stop(t+0.08);
+  beep(660, 0, .07, "sine", .045);
 }
-/* 所有下注入口统一走这里：调用点传的金额/底池参数不再影响声音，永远是同一个音效 */
-function chipSfx(){
+function sfxBetHeavy(){
   if(!soundOn) return;
-  sfxChip();
+  beep(660, 0, .13, "triangle", .20);
+  beep(990, .11, .20, "triangle", .22);
+  beep(1320, .11, .10, "sine", .08);
+}
+function sfxBetAllIn(){
+  const ac = audio(); if(!ac || !soundOn) return;
+  const t = ac.currentTime + 0.01;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(160, t);
+  o.frequency.exponentialRampToValueAtTime(55, t+0.28);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.42, t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+0.34);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.38);
+  [0, .17, .34].forEach((dt,i)=>{
+    beep(i%2 ? 740 : 988, dt+0.05, .15, "square", .12);
+    beep(i%2 ? 1480 : 1976, dt+0.05, .10, "sine", .06);
+  });
+}
+/* 所有下注入口统一走这里：按（本次下注额, 下注前底池, 是否 all-in）以满池为界分档 */
+function chipSfx(amount, potBefore, isAllIn){
+  if(!soundOn) return;
+  if(isAllIn){ sfxBetAllIn(); return; }
+  const a = amount||0, p = potBefore||0;
+  if(p > 0 && a > p) sfxBetHeavy(); else sfxBetLight();
 }
 /* 轮到你行动的提醒：清脆的「叮」——基频 + 两层泛音的钟声，短促不刺耳 */
 function sfxDing(){
@@ -803,7 +865,7 @@ function sfxDing(){
 }
 function sfx(kind){
   if(!soundOn) return;
-  if(kind==="chip"){ sfxChip(); }
+  if(kind==="chip"){ chipSfx(0,0,false); }
   else if(kind==="turn"){ sfxDing(); }
   else if(kind==="card"){ beep(700,0,.05,"sine",.05); beep(500,.04,.05,"sine",.04); }
   else if(kind==="check"){ sfxKnock(); }
@@ -1178,7 +1240,7 @@ function postBlind(p, amt){
   const a = Math.min(amt, p.stack);
   p.stack -= a; p.bet += a; p.totalBet += a; pot += a;
   if(p.stack===0) p.allIn = true;
-  chipSfx(a, potBefore, p.allIn);
+  chipSfx(a, a, p.allIn); // 盲注是强制下注，固定轻档（短码被迫 all-in 时仍走警报档）
   log(`<b>${p.name}</b>（${p.pos}）posts ${p.pos==="SB"?"small blind":"big blind"} <span class="m">${fmt(a)}</span>`);
 }
 function commit(p, toAmount){
@@ -1589,6 +1651,20 @@ $("#btnSound").addEventListener("click", e=>{
   e.currentTarget.setAttribute("aria-pressed", soundOn);
   e.currentTarget.textContent = soundOn? "🎵 音效：开" : "🔇 音效：关";
   if(soundOn) sfx("chip");
+});
+$("#btnFullscreen").addEventListener("click", ()=>{
+  if(document.fullscreenElement){ document.exitFullscreen(); return; }
+  const el = document.documentElement;
+  if(el.requestFullscreen){
+    const pr = el.requestFullscreen();
+    if(pr && pr.catch) pr.catch(()=>toast("当前浏览器不允许全屏"));
+  } else toast("当前浏览器不支持全屏");
+});
+document.addEventListener("fullscreenchange", ()=>{
+  const fs = !!document.fullscreenElement;
+  const b = $("#btnFullscreen");
+  b.setAttribute("aria-pressed", fs);
+  b.textContent = fs ? "⛶ 退出全屏" : "⛶ 全屏";
 });
 $("#btnRebuy").addEventListener("click", ()=>{
   if(handInProgress && !players[0].folded){ toast("本手进行中，结束后才能补码"); return; }
