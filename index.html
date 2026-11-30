@@ -123,10 +123,14 @@
   }
   .card.slot{background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.25);box-shadow:none;color:transparent}
   .card.win{outline:3px solid var(--gold);box-shadow:0 0 18px rgba(245,197,24,.8)}
-  /* 中牌高亮（Pokerist 式）：组成成牌的那几张牌，边缘亮一圈黄色 */
+  /* 中牌高亮（Pokerist 式）：组成成牌的那几张牌，边缘亮一圈——你自己的牌黄色，对手的牌蓝色 */
   .card.made{
     outline:3px solid var(--gold);outline-offset:1px;z-index:2;
     box-shadow:0 0 0 2px rgba(120,84,0,.55),0 0 20px rgba(245,197,24,.95),inset 0 0 0 2px rgba(245,197,24,.85);
+  }
+  .card.made-opp{
+    outline:3px solid #38b6ff;outline-offset:1px;z-index:2;
+    box-shadow:0 0 0 2px rgba(8,60,110,.6),0 0 20px rgba(56,182,255,.95),inset 0 0 0 2px rgba(56,182,255,.85);
   }
   .card.dim{opacity:.45}
   .card.sm{width:44px;height:62px;font-size:15px;border-radius:6px;padding:4px 5px}
@@ -410,7 +414,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成成牌的那几张牌边缘会亮起一圈高亮，踢脚牌不亮：<b>你自己的牌是黄色</b>（你的底牌 + 你用到的公共牌，口袋对子也算），<b>对手的牌是蓝色</b>（摊牌亮牌时对手的底牌 + 对手用到的公共牌）；同一张公共牌你和对手都用到时，优先显示你的黄色。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -896,7 +900,7 @@ function cardHTML(c, opts){
   if(!c) return `<div class="card slot ${opts.sm?"sm":""}">·</div>`;
   if(c.hidden) return `<div class="card back ${opts.sm?"sm":""}"></div>`;
   const red = (c.s===1||c.s===2) ? "red":"";
-  return `<div class="card ${red} ${opts.sm?"sm":""} ${opts.win?"win":""} ${opts.made?"made":""} ${opts.dim?"dim":""}"><span>${RANKS[c.r-2]}</span><span class="suit">${SUITS[c.s]}</span></div>`;
+  return `<div class="card ${red} ${opts.sm?"sm":""} ${opts.win?"win":""} ${opts.made?"made":""} ${opts.madeOpp?"made-opp":""} ${opts.dim?"dim":""}"><span>${RANKS[c.r-2]}</span><span class="suit">${SUITS[c.s]}</span></div>`;
 }
 /* 7 张选 5 评估：返回可比较分数 [类别, 踢脚...] 打平成数组 */
 function eval5(cs){
@@ -1082,12 +1086,14 @@ function buildSeats(){
   });
 }
 function render(){
-  // 中牌高亮：先算你（以及摊牌时亮牌玩家）组成成牌的牌，公共牌取并集
-  const boardMade = new Set();
+  // 中牌高亮：先算你（以及摊牌时亮牌玩家）组成成牌的牌，公共牌分开记——你的黄色、对手的蓝色
+  // 同一张公共牌若你和对手都用到，优先显示你的黄色
+  const boardMadeHero = new Set();
+  const boardMadeOpp = new Set();
   const madeByPlayer = players.map(p=>{
     if(!(p.isHero || p._reveal)) return null;
     const s = (handInProgress || street==="showdown") ? playerMadeSets(p) : { hole:new Set(), board:new Set() };
-    s.board.forEach(c=>boardMade.add(c));
+    s.board.forEach(c=>{ if(p.isHero) boardMadeHero.add(c); else boardMadeOpp.add(c); });
     return s;
   });
   players.forEach((p,i)=>{
@@ -1099,10 +1105,13 @@ function render(){
     $("#pos"+i).textContent = p.pos ? (p.pos + (p.isHero?" · 你":"")) : "—";
     const bet = $("#bet"+i);
     if(p.bet>0){ bet.textContent = fmt(p.bet); bet.classList.add("show"); } else bet.classList.remove("show");
-    // 底牌（组成成牌的底牌带黄色高亮圈）
+    // 底牌（组成成牌的底牌带高亮圈：你的黄色、对手的蓝色）
     const hole = $("#hole"+i);
     if(p.cards.length && (handInProgress || street==="showdown")){
-      if(p.isHero || p._reveal) hole.innerHTML = p.cards.map(c=>cardHTML(c,{sm:true, made: !!(madeByPlayer[i] && madeByPlayer[i].hole.has(c))})).join("");
+      if(p.isHero || p._reveal) hole.innerHTML = p.cards.map(c=>{
+        const isMade = !!(madeByPlayer[i] && madeByPlayer[i].hole.has(c));
+        return cardHTML(c,{sm:true, made: isMade && p.isHero, madeOpp: isMade && !p.isHero});
+      }).join("");
       else hole.innerHTML = p.cards.map(()=>cardHTML({hidden:true},{sm:true})).join("");
     } else hole.innerHTML = "";
     // 庄家按钮
@@ -1114,7 +1123,7 @@ function render(){
   const bc = $("#boardCards");
   let html = "";
   for(let i=0;i<5;i++){
-    if(i<board.length) html += cardHTML(board[i],{win: board[i]._win, made: boardMade.has(board[i])});
+    if(i<board.length) html += cardHTML(board[i],{win: board[i]._win, made: boardMadeHero.has(board[i]), madeOpp: !boardMadeHero.has(board[i]) && boardMadeOpp.has(board[i])});
     else html += `<div class="card slot">·</div>`;
   }
   bc.innerHTML = html;
