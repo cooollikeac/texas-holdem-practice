@@ -383,7 +383,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。筹码音效分<b>三档</b>：满池以内（小注、半池、满池都算）是少量筹码散落的小声；超池之后是更大的一把筹码散落声；<b>all-in</b> 是独特的最大声——整堆筹码推倒散落，先砸落后持续落定。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成你成牌的那几张牌（你的底牌 + 对应的公共牌，口袋对子也算）边缘会亮起一圈<b>黄色高亮</b>，踢脚牌不亮。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。筹码声参考 <b>Pokerist</b> 的音效：陶瓷筹码硬碰硬的清脆「咔哒」声，高频明亮、收尾干净。筹码音效分<b>三档</b>：满池以内（小注、半池、满池都算）是少量筹码散落的小声；超池之后是更大的一把筹码散落声；<b>all-in</b> 是独特的最大声——整堆筹码推倒散落，先砸落后持续落定。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -704,7 +704,8 @@ function cardSpeak(c){ return `${SUIT_SPEAK[c.s]} ${RANK_SPEAK[c.r] || c.r}`; }
 
 /* ---------------- 音效（WebAudio 合成，无需音频文件） ----------------
    check = 手敲桌面：指节敲木桌的闷响，连敲两下（低频重击 + 木质共鸣 + 指节脆响）
-   chip  = 筹码扔到桌上散落，分三档，声音大小与持续时间明显不同：
+   chip  = 筹码扔到桌上散落（参考 Pokerist：陶瓷筹码硬碰硬的清脆「咔哒」声，
+           高频亮、衰减快、几乎无沙沙摩擦声），分三档，大小与持续时间明显不同：
            ① 满池以内（含小注、半池、满池）：少量筹码，声小、时间短；
            ② 超池（下注/加注额超过当时底池）：更多筹码，声更大、散得更久；
            ③ all-in：独特的最大声，整堆筹码一次推倒散落，先砸落后持续噼里啪啦落定 */
@@ -761,21 +762,42 @@ function sfxKnock(){
   playKnockOnce(ac, t);
   playKnockOnce(ac, t + 0.17);
 }
-/* 单次筹码脆响：高通噪声脆击 + 筹码边缘共鸣 ping */
+/* 单次筹码脆响（Pokerist 式）：真实筹码是陶瓷/复合材质，碰撞声是极短促、
+   明亮的「咔哒」——起音像指甲弹硬币一样干脆，主体共鸣在 3~5kHz 高频段、
+   衰减极快（约 30ms），只带一点点低频「笃」声垫底，绝不是沙沙的摩擦声。
+   合成三层：① 带通噪声脆击（中心 ~4.6kHz、起音 1ms 内拉满、25ms 衰完）；
+   ② 两条高频正弦共鸣（基频 + 约 1.48 倍泛音，模拟筹码边缘的金属感亮音）；
+   ③ 一层很轻的 950Hz 本体敲击垫底，让声音有「实心筹码」的分量而不发闷。 */
 function playChipClack(ac, t, vol, freq){
+  vol = Math.max(0.0001, vol);
+  // ① 脆击噪声：带通而非高通，收住能量在筹码的亮频段，起音干脆、尾巴干净
   const src = ac.createBufferSource(); src.buffer = getNoiseBuffer(ac);
-  const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2800;
+  const bp = ac.createBiquadFilter(); bp.type = "bandpass";
+  bp.frequency.value = 4200 + Math.random()*900; bp.Q.value = 0.9;
   const ng = ac.createGain();
-  ng.gain.setValueAtTime(Math.max(0.0001, vol), t);
-  ng.gain.exponentialRampToValueAtTime(0.0001, t+0.028);
-  src.connect(hp); hp.connect(ng); ng.connect(ac.destination);
-  src.start(t, Math.random()*0.5); src.stop(t+0.04);
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = "triangle"; o.frequency.value = freq;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol*0.55), t+0.003);
-  g.gain.exponentialRampToValueAtTime(0.0001, t+0.035);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.05);
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.exponentialRampToValueAtTime(vol, t+0.0015);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t+0.026);
+  src.connect(bp); bp.connect(ng); ng.connect(ac.destination);
+  src.start(t, Math.random()*0.5); src.stop(t+0.035);
+  // ② 筹码共鸣：高频双正弦，衰减比噪声略长一点，留住那声清亮的「叮」
+  [[freq, 0.42, 0.045],[freq*1.48, 0.20, 0.030]].forEach(([f, gv, dur])=>{
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = f * (0.97 + Math.random()*0.06);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol*gv), t+0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.01);
+  });
+  // ③ 本体垫底：很轻的一记低频敲击，给脆响加实心感
+  const o3 = ac.createOscillator(), g3 = ac.createGain();
+  o3.type = "sine";
+  o3.frequency.setValueAtTime(1150, t);
+  o3.frequency.exponentialRampToValueAtTime(760, t+0.02);
+  g3.gain.setValueAtTime(0.0001, t);
+  g3.gain.exponentialRampToValueAtTime(vol*0.30, t+0.002);
+  g3.gain.exponentialRampToValueAtTime(0.0001, t+0.024);
+  o3.connect(g3); g3.connect(ac.destination); o3.start(t); o3.stop(t+0.03);
 }
 /* 筹码分档：size = 本次下注/加注的尺度（下注看下注额、加注看高出当前注的部分、跟注/盲注看跟注额），
    potBefore = 本次行动前的底池（加注时按跟注后的底池算，这样半池/满池加注正好落在 1 档、2 倍池加注落在 2 档）。
@@ -810,7 +832,8 @@ function playPileCrash(ac, t){
   src.connect(bp); bp.connect(ng); ng.connect(ac.destination);
   src.start(t, Math.random()*0.3); src.stop(t+0.15);
 }
-/* 筹码散落（三档）：滑散沙沙声 + 错落的碰撞脆响，由密到疏、由响到轻。
+/* 筹码散落（三档，Pokerist 式）：以一连串干脆的「咔哒咔哒」碰撞脆响为主体，
+   几乎不带沙沙摩擦声——筹码是硬碰硬地弹跳落定，声与声之间留得开、收得干净。
    1 档满池以内：4~5 次脆响、音量小、约 0.2 秒收完，像随手扔出几枚筹码；
    2 档超池：13~17 次脆响、音量明显更大、约 0.45 秒，一把筹码撒开；
    3 档 all-in：先一记整堆砸落，再 27~34 次脆响持续约 0.75 秒，音量最大，整堆筹码散落落定。 */
@@ -818,19 +841,20 @@ function sfxChipScatter(tier){
   const ac = audio(); if(!ac || !soundOn) return;
   tier = (tier===2 || tier===3) ? tier : 1;
   const CFG = {
-    1:{ hitsMin:4,  hitsVar:2, baseVol:0.075, slideGain:0.028, slideDur:0.15, slideEnd:0.18, step:0.030, freqLo:2100, freqHi:3600 },
-    2:{ hitsMin:13, hitsVar:5, baseVol:0.19,  slideGain:0.085, slideDur:0.32, slideEnd:0.36, step:0.031, freqLo:1800, freqHi:3500 },
-    3:{ hitsMin:27, hitsVar:8, baseVol:0.29,  slideGain:0.14,  slideDur:0.58, slideEnd:0.64, step:0.023, freqLo:1600, freqHi:3400 }
+    1:{ hitsMin:4,  hitsVar:2, baseVol:0.11, slideGain:0.010, slideDur:0.10, slideEnd:0.12, step:0.030, freqLo:3000, freqHi:4600 },
+    2:{ hitsMin:13, hitsVar:5, baseVol:0.24, slideGain:0.026, slideDur:0.20, slideEnd:0.24, step:0.031, freqLo:2800, freqHi:4400 },
+    3:{ hitsMin:27, hitsVar:8, baseVol:0.36, slideGain:0.045, slideDur:0.34, slideEnd:0.40, step:0.023, freqLo:2600, freqHi:4200 }
   }[tier];
   const t0 = ac.currentTime + 0.01;
   if(tier === 3) playPileCrash(ac, t0);
+  // 极轻的一层滑动声垫在脆响下面（筹码在桌面上滑开的动静），音量压到几乎只剩存在感
   const src = ac.createBufferSource(); src.buffer = getNoiseBuffer(ac);
   const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.7;
-  bp.frequency.setValueAtTime(tier===3 ? 3200 : 3800, t0);
-  bp.frequency.exponentialRampToValueAtTime(tier===3 ? 1600 : 2200, t0 + CFG.slideDur);
+  bp.frequency.setValueAtTime(4600, t0);
+  bp.frequency.exponentialRampToValueAtTime(3000, t0 + CFG.slideDur);
   const sg = ac.createGain();
   sg.gain.setValueAtTime(0.0001, t0);
-  sg.gain.exponentialRampToValueAtTime(CFG.slideGain, t0+0.03);
+  sg.gain.exponentialRampToValueAtTime(CFG.slideGain, t0+0.02);
   sg.gain.exponentialRampToValueAtTime(0.0001, t0 + CFG.slideEnd);
   src.connect(bp); bp.connect(sg); sg.connect(ac.destination);
   src.start(t0, Math.random()*0.3); src.stop(t0 + CFG.slideEnd + 0.02);
@@ -846,7 +870,7 @@ function sfxChipScatter(tier){
   }
   // all-in 再补一波几乎同时落下的脆响，突出「整堆」感
   if(tier === 3){
-    for(let k=0;k<5;k++) playChipClack(ac, t0 + Math.random()*0.03, 0.24 + Math.random()*0.06, 1700 + Math.random()*1500);
+    for(let k=0;k<5;k++) playChipClack(ac, t0 + Math.random()*0.03, 0.30 + Math.random()*0.08, 2700 + Math.random()*1600);
   }
 }
 function sfx(kind){
