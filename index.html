@@ -122,28 +122,30 @@
     border:3px solid #f2f2f2;color:transparent;
   }
   .card.slot{background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.25);box-shadow:none;color:transparent}
-  .card.win{outline:3px solid var(--gold);box-shadow:0 0 18px rgba(245,197,24,.8)}
   /* 中牌高亮（Pokerist 式）：组成成牌的那几张牌，边缘亮一圈——颜色走 --mc 变量：
-     你自己固定黄色；每位对手每手随机分配一种不同的颜色（见 JS 的 OPP_MADE_COLORS），互不重复 */
+     你自己固定黄色；每位对手每手随机分配一种不同的颜色（见 JS 的 OPP_MADE_COLORS），互不重复。
+     注意：这只是「中了牌」的普通边框，不是胜利标识——没赢的人永远只有这一圈边框。 */
   .card.made{
     --mc:var(--gold);
     outline:3px solid var(--mc);outline-offset:1px;z-index:2;
-    box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 20px var(--mc),inset 0 0 0 2px var(--mc);
+    box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 12px var(--mc),inset 0 0 0 2px var(--mc);
   }
   .card.made-opp{
     --mc:#38b6ff;
     outline:3px solid var(--mc);outline-offset:1px;z-index:2;
-    box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 20px var(--mc),inset 0 0 0 2px var(--mc);
+    box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 12px var(--mc),inset 0 0 0 2px var(--mc);
   }
-  /* 赢家最高高亮：赢下这手牌的人，其成牌用最粗的边 + 最强光晕 + 呼吸脉冲，压过所有普通中牌高亮 */
+  /* 赢家最高高亮（全桌唯一）：只有最终赢下这手牌、牌最大的人才有。
+     不用任何人的中牌颜色（不用你的黄色、也不用对手的随机色），而是独一无二的
+     「白边 + 金环」：最粗的纯白边、外圈金环、最强光晕 + 呼吸脉冲，一眼和普通边框分开。 */
   .card.made-winner{
-    outline:5px solid var(--mc);outline-offset:2px;z-index:3;
-    box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 0 6px var(--mc),0 0 34px var(--mc),0 0 18px var(--mc),inset 0 0 0 3px var(--mc);
+    outline:5px solid #ffffff;outline-offset:2px;z-index:3;
+    box-shadow:0 0 0 5px var(--gold),0 0 0 8px rgba(255,255,255,.9),0 0 40px rgba(245,197,24,.95),0 0 22px rgba(255,255,255,.85),inset 0 0 0 3px var(--gold);
     animation:winnerCardPulse 1s ease-in-out infinite alternate;
   }
   @keyframes winnerCardPulse{
-    from{box-shadow:0 0 0 3px rgba(255,255,255,.75),0 0 0 6px var(--mc),0 0 22px var(--mc),inset 0 0 0 3px var(--mc)}
-    to{box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 0 7px var(--mc),0 0 42px var(--mc),0 0 24px var(--mc),inset 0 0 0 3px var(--mc)}
+    from{box-shadow:0 0 0 5px var(--gold),0 0 0 7px rgba(255,255,255,.8),0 0 26px rgba(245,197,24,.85),inset 0 0 0 3px var(--gold)}
+    to{box-shadow:0 0 0 6px var(--gold),0 0 0 9px rgba(255,255,255,1),0 0 48px rgba(245,197,24,1),0 0 26px rgba(255,255,255,.95),inset 0 0 0 3px var(--gold)}
   }
   @media (prefers-reduced-motion: reduce){
     .card.made-winner{animation:none}
@@ -511,7 +513,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成成牌的那几张牌边缘会亮起一圈高亮，踢脚牌不亮：<b>你自己的牌固定是黄色</b>（你的底牌 + 你用到的公共牌，口袋对子也算），<b>每位对手各自一种不同的颜色</b>（天蓝、粉红、草绿、橙、紫、青绿、红、品红共 8 色，每手随机分配、互不重复；摊牌亮牌时对手的底牌 + 对手用到的公共牌用他自己的颜色），这样一眼就能看出谁中了什么牌；同一张公共牌多人用到时，优先显示你的黄色，其次显示赢家的颜色。<b>赢下这手牌的人用最高高亮</b>：他的成牌边框最粗、光晕最强并带脉冲，座位头像框金色强光闪烁，头像正前方还会常驻一块金色「🏆 胜利 WINNER」标识，直到下一手开始。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。牌桌上方正中是<b>荷官</b>，由荷官负责发牌：每发一张牌都有一声纸牌滑过桌面的发牌声——开局发底牌时 18 张逐张连发，翻牌连发 3 张，转牌、河牌各 1 张；发牌时荷官头像会动起来，下方显示「发牌中…」。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成成牌的那几张牌边缘会亮起一圈高亮，踢脚牌不亮：<b>你自己的牌固定是黄色</b>（你的底牌 + 你用到的公共牌，口袋对子也算），<b>每位对手各自一种不同的颜色</b>（天蓝、粉红、草绿、橙、紫、青绿、红、品红共 8 色，每手随机分配、互不重复；摊牌亮牌时对手的底牌 + 对手用到的公共牌用他自己的颜色），这样一眼就能看出谁中了什么牌；同一张公共牌多人用到时，优先显示赢家的标记，其次才是你的黄色。<b>胜利标识全桌只有最终赢家一个人有</b>：赢下这手牌的人牌最大，他的成牌用独一无二的最高高亮——最粗的纯白边加金色外环、最强光晕带脉冲，和所有人的中牌颜色都不一样；他的座位金色强光闪烁，头像正前方还会常驻一块金色「🏆 胜利 WINNER」标识，直到下一手开始。其他人哪怕中了牌（包括你中了小对子），也只有各自颜色的一圈普通边框——那只是中牌提示，不是胜利标识，绝不会带胜利字样。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。牌桌上方正中是<b>荷官</b>，由荷官负责发牌：每发一张牌都有一声纸牌滑过桌面的发牌声——开局发底牌时 18 张逐张连发，翻牌连发 3 张，转牌、河牌各 1 张；发牌时荷官头像会动起来，下方显示「发牌中…」。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -1251,23 +1253,24 @@ function buildSeats(){
 }
 function render(){
   // 中牌高亮：先算你（以及摊牌时亮牌玩家）组成成牌的牌；公共牌按颜色记——
-  // 你固定黄色，每位对手用自己本手随机分到的颜色。同一张公共牌多人用到时优先级：你 > 赢家 > 其他对手，
-  // 保证赢家用到的公共牌显示赢家的颜色 + 最高高亮。
+  // 你固定黄色，每位对手用自己本手随机分到的颜色，那都只是「中了牌」的普通边框。
+  // 同一张公共牌多人用到时优先级：最终赢家 > 你 > 其他对手——赢家后写覆盖，
+  // 保证赢家用到的公共牌显示赢家的最高高亮，绝不会被你的黄色边框盖住、冒充成你赢了。
   if(players.length && !players[0].madeColor) assignMadeColors();
   const madeByPlayer = players.map(p=>{
     if(!(p.isHero || p._reveal)) return null;
     return (handInProgress || street==="showdown") ? playerMadeSets(p) : { hole:new Set(), board:new Set() };
   });
   const boardMadeInfo = new Map(); // card -> {color, winner}
-  // 先普通对手，再赢家对手，最后你——后写覆盖先写，实现优先级
+  // 先普通对手，再你，最后赢家——后写覆盖先写，实现优先级：赢家最高
   const boardOrder = [
     ...players.map((p,i)=>({p,i})).filter(x=>!x.p.isHero && !x.p._winner),
-    ...players.map((p,i)=>({p,i})).filter(x=>!x.p.isHero && x.p._winner),
-    ...players.map((p,i)=>({p,i})).filter(x=>x.p.isHero),
+    ...players.map((p,i)=>({p,i})).filter(x=>x.p.isHero && !x.p._winner),
+    ...players.map((p,i)=>({p,i})).filter(x=>x.p._winner),
   ];
   boardOrder.forEach(({p,i})=>{
     const s = madeByPlayer[i]; if(!s) return;
-    s.board.forEach(c=>{ boardMadeInfo.set(c, { color: p.madeColor || (p.isHero?HERO_MADE_COLOR:"#38b6ff"), winner: !!p._winner }); });
+    s.board.forEach(c=>{ boardMadeInfo.set(c, { color: p._winner ? "#ffffff" : (p.madeColor || (p.isHero?HERO_MADE_COLOR:"#38b6ff")), winner: !!p._winner }); });
   });
   players.forEach((p,i)=>{
     const seat = $("#seat"+i); if(!seat) return;
@@ -1301,7 +1304,7 @@ function render(){
   for(let i=0;i<5;i++){
     if(i<board.length){
       const info = boardMadeInfo.get(board[i]);
-      html += cardHTML(board[i],{win: board[i]._win, madeColor: info ? info.color : "", madeWinner: info ? !!info.winner : false});
+      html += cardHTML(board[i],{madeColor: info ? info.color : "", madeWinner: info ? !!info.winner : false});
     }
     else html += `<div class="card slot">·</div>`;
   }
@@ -1781,8 +1784,9 @@ function showdown(){
     }
   });
   Object.entries(wins).forEach(([i,amt])=>{ players[i].stack += amt; });
-  // 标记获胜公共牌/手牌高亮（简单：给赢家整手标 win 由 pod 光圈呈现）
+  // 只有真正赢下底池的人（牌最大）才打 WIN 标识；其他人哪怕中了牌也只保留普通边框
   render();
+  Object.entries(wins).forEach(([i,amt])=>{ showTag(+i, "WIN "+fmt(amt), "win"); });
   sfx("win");
   const winNames = Object.keys(wins).map(i=>players[i]);
   const heroWon = !!wins[0];
