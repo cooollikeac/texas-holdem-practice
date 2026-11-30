@@ -26,7 +26,7 @@ Then open:
 ## Update
 
 ```bash
-./tnhupdates
+./tnh-update
 ```
 
 Pulls the latest version and restarts the server, no reinstall needed. (`./update.sh` still works as well.)
