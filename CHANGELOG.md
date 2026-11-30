@@ -1,42 +1,38 @@
 # Changelog
 
-All versions are listed in order. The current version is **V1.0**.
-Each entry shows what changed from the previous version to this one.
+## V1.1 — 2026-11-30 (current)
 
-## V1.0 — 2026-11-30 (current, commit 109c416)
-- Positions and actions announced in original English: Button, Small Blind, Big Blind, UTG, Middle Position, Hijack, Cut Off; bet / call / limp / fold / check / raise to / all-in.
-- Made-hand highlight: the cards forming your made hand get a yellow outline (hole cards + matching community cards); kickers are not highlighted. Pocket pairs highlight both hole cards preflop. Showdown winners highlight the same way.
-- Player names read in original English, no Chinese translation (Phil Ivey, Tom Dwan, Daniel Negreanu). Chinese players still read in Chinese. Announcements switch between zh-CN and en-US voice per segment.
+All changes so far, in one place. Previous versions are not listed separately; everything below is included in V1.1.
 
-## V0.11 — 2026-11-30 (commit 521f850)
-- Changed from V0.10: English player names are read in English, not translated to Chinese.
+### Game
+- 9-player Texas Hold'em table, GGPoker-style, brand “AC德州现金桌” in the top-left. No GGPoker name, no “练习赛” wording anywhere. Version numbers are not shown in the game UI; they live only on GitHub tags / Releases.
+- Each player starts with $10,000 in chips, blinds $50/$100.
+- Full flow: preflop / flop / turn / river, side pots, all-in, showdown, rebuy when busted.
+- Fixed: all-in / showdown used to get stuck on the next hand, and rebuy did nothing. Now the hand-end flag is released on both the showdown path and the fold path.
+- UI: community cards 52×72 to 68×94, hole cards 34×48 to 44×62, avatars 42px to 56px, seats widened, table height 480 to 420 with more margin around it. Mobile layout updated the same way.
 
-## V0.10 — 2026-11-30 (commit 7594698)
-- Changed from V0.9: deleted the pre-recorded voice pack (124 mp3 segments). Announcements go back to Chrome built-in speech (system Simplified Chinese voice). Amounts still read as whole Chinese numbers (e.g. 一万二千五百).
+### Players
+- Player pool of 34 (10 Chinese / Chinese diaspora + 24 foreign pros). First hand draws 8 at random; each following hand swaps 2–4 players at random, newcomers take random seats, departing players keep their chips for next time.
+- Avatars: 31 of 34 have real photos (240×240). Li Chao, Zhu Yue and Chen Hao keep initial-letter avatars because no verifiable photo of them was found; no one else's photo was used in their place.
+- AI thinking time is random: ~20% instant 0.35–0.9s, ~50% 1.1–3s, ~30% 3.2–5.2s, capped at 5.5s. Aggressive players act instantly more often, steady players think longer. The gold progress bar under the avatar ends exactly when the action is made.
 
-## V0.9 — 2026-11-30 (commit 9a3ed2f)
-- Changed from V0.8: numbers are recorded as whole chunks and read as whole numbers, fragment silence trimmed, phrasing more coherent. Made-hand hint added in a yellow box after community cards are dealt, following the Pokerist style.
+### Voice announcements (Chrome built-in voice)
+- Every bet is announced: position + player + action + amount. Player swaps are announced (who leaves, who joins), as are flop / turn / river, showdown results and rebuys.
+- No pre-recorded voice pack. Announcements use Chrome built-in speech (the device's Simplified Chinese voice). Earlier pre-recorded packs (English, then Simplified Chinese, then whole-number chunks) were tried and removed because they sounded stiffer.
+- Amounts are read as whole Chinese numbers (e.g. 一万二千五百), not digit by digit.
+- Player names are read in original English (Phil Ivey, Tom Dwan, Daniel Negreanu). Chinese players still read in Chinese. Announcements switch between zh-CN and en-US voice per segment.
+- Positions and actions are read in original English: Button, Small Blind, Big Blind, UTG, Middle Position, Hijack, Cut Off; bet / call / limp / fold / check / raise to / all-in.
 
-## V0.8 — 2026-11-30 (commit d34ba8b)
-- Changed from V0.7: voice pack re-recorded in Simplified Chinese (100 segments, same warm mid-range voice). All announcements in Chinese: positions, actions, amounts in USD read in Chinese, card ranks/suits in Chinese, foreign players read by Chinese transliterated names.
+### Made-hand hint
+- After community cards are dealt, a yellow-box hint above the action buttons shows your current made hand, in Chinese + English (e.g. “葫芦 FULL HOUSE · K带Q”, “一对 PAIR · 对K”), plus flush / straight draws when you have not made a big hand yet. It hides when you fold or before the flop.
+- The cards forming your made hand get a yellow outline (hole cards + matching community cards); kickers are not highlighted. Pocket pairs highlight both hole cards preflop. Showdown winners highlight the same way, so you can see which cards won.
 
-## V0.7 — 2026-11-30 (commit 3335845)
-- Changed from V0.6: avatars added for 31 of 34 players (23 new real photos, cropped to 240×240). Li Chao, Zhu Yue and Chen Hao kept initial-letter avatars because no verifiable photo of them was found. Voice changed to a pre-recorded spliced pack (99 segments).
+### Sound effects
+- Check: hand knocking on the table (two knuckles, low thud with wooden resonance), replacing the old electronic beep.
+- Betting (blinds, call, bet, raise, all-in): chips thrown onto the table and scattering, chips sliding apart then clattering as they settle, replacing the old electronic beep.
+- Deal, fold and win sounds unchanged. The sound-effects toggle controls the new sounds as well.
 
-## V0.6 — 2026-11-30 (commit 84eda89)
-- Changed from V0.5: player pool expanded to 34 (10 Chinese / Chinese diaspora + 24 foreign pros). First hand draws 8 at random; each following hand swaps 2–4 players at random. Departing players keep their chips for next time. Voice announces who leaves and who joins. Thinking time randomized: ~20% instant 0.35–0.9s, ~50% 1.1–3s, ~30% 3.2–5.2s, capped at 5.5s; the gold progress bar under the avatar ends exactly when the action is made.
-
-## V0.5 — 2026-11-30 (commit a6a04bf)
-- Changed from V0.4: top-left brand changed to “AC德州现金桌”, all GGPoker and “练习赛” wording removed.
-
-## V0.4 — 2026-11-30 (commit 0235364)
-- Changed from V0.3: fixed all-in / showdown getting stuck on the next hand, and rebuy doing nothing. Community cards enlarged 52×72 to 68×94, hole cards 34×48 to 44×62, avatars 42px to 56px, table height 480 to 420. Added ./update.sh one-command update.
-
-## V0.3 — 2026-11-30 (commit 7adce0c)
-- Changed from V0.2: README and install script rewritten as a test project: no home device names, no WireGuard, no internal addresses, only the local open method.
-
-## V0.2 — 2026-11-30 (commit 03577d9)
-- Changed from V0.1: removed internal IP and private descriptions from README and install script; public version contains no private information.
-
-## V0.1 — 2026-11-30 (commit 064fc29)
-- First version: 9-player table, GGPoker-style, voice announcements, AI thinking delay. Each player starts with $10,000, blinds $50/$100. Full flow: preflop / flop / turn / river, side pots, all-in, showdown.
+### Install / update
+- Runs locally on port 8080, open the page and play, no install, no login.
+- Update with one command in the project directory: `./update.sh` (pulls the latest version and restarts; run `chmod +x update.sh` first if needed).
+- Public test-project wording in README / install script / repo description: no home device names, no WireGuard, no internal addresses, only the local open method.
