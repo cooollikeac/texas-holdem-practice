@@ -29,7 +29,7 @@ All changes so far, in one place. Previous versions are not listed separately; e
 
 ### Sound effects
 - Check: hand knocking on the table (two knuckles, low thud with wooden resonance), replacing the old electronic beep.
-- Betting (blinds, call, bet, raise, all-in): chips thrown onto the table and scattering, chips sliding apart then clattering as they settle, replacing the old electronic beep.
+- Betting chips, in three tiers by size: up to a full pot (small bets, half pot, full pot) is a small scatter of a few chips, about 0.2s; over the pot is a bigger handful scattering, louder and longer; all-in is a unique biggest sound, a whole pile slamming down then scattering and settling. Raises are tiered by the raise amount vs the pot after calling (half-pot / full-pot raises are tier 1, 2x-pot raises are tier 2); any all-in is always tier 3.
 - Deal, fold and win sounds unchanged. The sound-effects toggle controls the new sounds as well.
 
 ### Install / update
