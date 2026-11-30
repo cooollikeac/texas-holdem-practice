@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>德州扑克练习游戏</title>
+<title>AC德州现金桌</title>
 <style>
   :root{
     color-scheme: dark;
@@ -45,8 +45,8 @@
   }
   .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.5px;font-size:17px}
   .brand .logo{
-    width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
-    background:linear-gradient(145deg,#ffb400,#e07b00);color:#1a1200;font-size:17px;font-weight:900;
+    min-width:36px;height:30px;padding:0 5px;border-radius:8px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#ffb400,#e07b00);color:#1a1200;font-size:14px;font-weight:900;letter-spacing:.5px;
     box-shadow:0 2px 8px rgba(245,197,24,.35);
   }
   .brand small{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:2px}
@@ -311,7 +311,7 @@
 <body>
 
 <header class="topbar">
-  <div class="brand"><span class="logo">G</span><span>GG POKER<wbr> <small>PRACTICE · 练习桌</small></span></div>
+  <div class="brand"><span class="logo">AC</span><span>AC德州现金桌 <small>CASH GAME · 现金桌</small></span></div>
   <div class="spacer"></div>
   <div class="stat-chip hideS">盲注 <b>$50 / $100</b></div>
   <div class="stat-chip">我的筹码 <b class="money" id="uiMyStack">$10,000</b></div>
@@ -324,7 +324,7 @@
 <div class="layout">
   <section class="table-wrap" aria-label="牌桌">
     <div class="table" id="tableEl">
-      <div class="watermark">GG POKER<br>PRACTICE</div>
+      <div class="watermark">AC德州<br>现金桌</div>
       <div class="board-zone">
         <div class="pot-display">底池 POT <span class="amt" id="uiPot">$0</span></div>
         <div class="board-cards" id="boardCards">
@@ -381,7 +381,7 @@
       <p class="legend">
         <b>BTN</b> Button 庄家位 · <b>SB</b> 小盲 · <b>BB</b> 大盲<br>
         <b>UTG</b> 枪口位 · <b>MP</b> 中位 · <b>HJ</b> 劫持位 · <b>CO</b> Cut Off 关煞位<br>
-        9 人桌每手轮换庄家；筹码输光可点右上角「充值」回到 $10,000 继续练。
+        9 人桌每手轮换庄家；筹码输光可点右上角「充值」回到 $10,000 继续玩。
       </p>
     </div>
   </aside>
@@ -392,7 +392,7 @@
 <script>
 "use strict";
 /* ============================================================
-   德州扑克练习游戏 · 9 人桌 · 你 vs 8 位职业牌手 AI
+   AC德州现金桌 · 9 人桌 · 你 vs 8 位职业牌手 AI
    初始筹码 $10,000 · 盲注 $50/$100 · 每次下注语音播报
    ============================================================ */
 
@@ -1120,7 +1120,7 @@ function endHandUI(){
   $("#raiseZone").classList.remove("show");
   $("#rowMain").style.display = "flex";
   $("#btnDeal").textContent = "▶ 下一手";
-  $("#uiHint").innerHTML = `本手结束。你的筹码 <b>${fmt(players[0].stack)}</b>，点「下一手」继续练习。`;
+  $("#uiHint").innerHTML = `本手结束。你的筹码 <b>${fmt(players[0].stack)}</b>，点「下一手」继续。`;
   if(players[0].stack<=0){
     $("#uiHint").innerHTML = `你的筹码输光了！点右上角「💰 充值 $10,000」或直接开始下一手（会自动补码）。`;
   }
@@ -1169,7 +1169,7 @@ $("#btnRebuy").addEventListener("click", ()=>{
 initPlayers();
 buildSeats();
 render();
-log(`欢迎来到练习桌：9 人桌，盲注 <span class="m">$50/$100</span>，每人初始筹码 <span class="m">$10,000</span>。对手是 8 位职业牌手 AI。`, "sys");
+log(`欢迎来到 AC德州现金桌：9 人桌，盲注 <span class="m">$50/$100</span>，每人初始筹码 <span class="m">$10,000</span>。对手是 8 位职业牌手 AI。`, "sys");
 </script>
 </body>
 </html>
