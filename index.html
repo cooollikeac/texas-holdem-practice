@@ -215,6 +215,45 @@
   .seat.s1 .action-tag,.seat.s2 .action-tag,.seat.s7 .action-tag,.seat.s8 .action-tag{top:-84px}
   .seat.s3 .action-tag,.seat.s4 .action-tag,.seat.s5 .action-tag,.seat.s6 .action-tag{bottom:-88px;top:auto}
 
+  /* ---------- 荷官（桌顶正中） ---------- */
+  .dealer-figure{
+    position:absolute;left:50%;top:0;transform:translate(-50%,-48%);
+    z-index:12;display:flex;flex-direction:column;align-items:center;gap:3px;
+    pointer-events:none;width:104px;
+  }
+  .dealer-figure .dealer-avatar{
+    width:58px;height:58px;border-radius:50%;flex:none;overflow:hidden;
+    border:2.5px solid var(--gold);background:#1c222d;
+    box-shadow:0 4px 14px rgba(0,0,0,.55),0 0 0 3px rgba(0,0,0,.35);
+    display:grid;place-items:center;position:relative;
+  }
+  .dealer-figure .dealer-avatar svg{width:100%;height:100%;display:block}
+  .dealer-figure .dealer-name{
+    background:rgba(0,0,0,.78);border:1px solid rgba(245,197,24,.55);color:var(--gold);
+    font-size:12px;font-weight:800;letter-spacing:2px;border-radius:999px;padding:2px 10px;line-height:1.5;
+    white-space:nowrap;
+  }
+  .dealer-figure .dealer-status{
+    font-size:11px;color:rgba(255,255,255,.85);letter-spacing:1px;min-height:14px;
+    text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap;
+  }
+  .dealer-figure .dealer-card-fly{
+    position:absolute;left:50%;top:52px;width:20px;height:28px;border-radius:3px;
+    background:repeating-linear-gradient(45deg,#b3202f 0 4px,#9c1a28 4px 8px);
+    border:2px solid #f2f2f2;opacity:0;z-index:-1;
+  }
+  .dealer-figure.dealing .dealer-avatar{animation:dealerBob .32s ease-in-out infinite alternate}
+  .dealer-figure.dealing .dealer-card-fly{animation:cardFly .38s ease-out infinite}
+  @keyframes dealerBob{from{transform:translateY(0)}to{transform:translateY(2.5px)}}
+  @keyframes cardFly{0%{opacity:0;transform:translate(-50%,0) rotate(0deg) scale(.8)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,26px) rotate(14deg) scale(1)}}
+  @media (max-width:640px){
+    .dealer-figure{width:84px;transform:translate(-50%,-52%)}
+    .dealer-figure .dealer-avatar{width:44px;height:44px}
+    .dealer-figure .dealer-name{font-size:10.5px;padding:1px 8px}
+    .dealer-figure .dealer-status{font-size:10px}
+    .dealer-figure .dealer-card-fly{top:40px}
+  }
+
   /* ---------- action bar ---------- */
   .actionbar{
     margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
@@ -372,6 +411,22 @@
   <section class="table-wrap" aria-label="牌桌">
     <div class="table" id="tableEl">
       <div class="watermark">AC德州<br>现金桌</div>
+      <div class="dealer-figure" id="dealerFigure" aria-label="荷官，位于牌桌上方正中，负责发牌">
+        <div class="dealer-avatar" aria-hidden="true">
+          <svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="荷官头像">
+            <rect width="96" height="96" fill="#232b38"/>
+            <circle cx="48" cy="34" r="15" fill="#e8b98a"/>
+            <path d="M33 32c0-10 6-17 15-17s15 7 15 17c0 2-1 3-2 3-1-6-3-9-6-11-5 3-12 4-19 3-1 2-1 4-1 5 0 1-1 2-1 2s-1-1-1-2z" fill="#1a120b"/>
+            <path d="M22 96c2-16 12-24 26-24s24 8 26 24z" fill="#f2f2f2"/>
+            <path d="M38 74l10 8 10-8-3 22H41z" fill="#20242c"/>
+            <path d="M43 76l5 4 5-4-5 9z" fill="#e33e4e"/>
+            <circle cx="48" cy="90" r="1.8" fill="#f5c518"/>
+          </svg>
+        </div>
+        <span class="dealer-card-fly" aria-hidden="true"></span>
+        <div class="dealer-name">荷 官</div>
+        <div class="dealer-status" id="dealerStatus">待发牌</div>
+      </div>
       <div class="board-zone">
         <div class="pot-display">底池 POT <span class="amt" id="uiPot">$0</span></div>
         <div class="board-cards" id="boardCards">
@@ -414,7 +469,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成成牌的那几张牌边缘会亮起一圈高亮，踢脚牌不亮：<b>你自己的牌是黄色</b>（你的底牌 + 你用到的公共牌，口袋对子也算），<b>对手的牌是蓝色</b>（摊牌亮牌时对手的底牌 + 对手用到的公共牌）；同一张公共牌你和对手都用到时，优先显示你的黄色。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成成牌的那几张牌边缘会亮起一圈高亮，踢脚牌不亮：<b>你自己的牌是黄色</b>（你的底牌 + 你用到的公共牌，口袋对子也算），<b>对手的牌是蓝色</b>（摊牌亮牌时对手的底牌 + 对手用到的公共牌）；同一张公共牌你和对手都用到时，优先显示你的黄色。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。牌桌上方正中是<b>荷官</b>，由荷官负责发牌：每发一张牌都有一声纸牌滑过桌面的发牌声——开局发底牌时 18 张逐张连发，翻牌连发 3 张，转牌、河牌各 1 张；发牌时荷官头像会动起来，下方显示「发牌中…」。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -876,15 +931,67 @@ function sfxDing(){
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.6);
   });
 }
+/* ---------------- 发牌音效（荷官发牌） ----------------
+   单张发牌声 = 纸牌滑过绒布的「唰」+ 落桌的轻「啪」：带通噪声从高频滑到低频
+   模拟牌面滑行，末尾叠一个极短的低频轻击模拟牌落到桌面。
+   发一轮牌时按张数逐张连发：发底牌 18 张逐张唰唰唰，翻牌连发 3 张，转/河各 1 张。
+   发牌期间桌顶正中的荷官会同步动起来（头像轻晃 + 小牌飞出），状态字显示「发牌中…」。 */
+function sfxDealCard(delaySec){
+  const ac = audio(); if(!ac || !soundOn) return;
+  const t = ac.currentTime + 0.01 + (delaySec || 0);
+  // 滑行声：噪声带通 2600Hz → 750Hz 扫频
+  const src = ac.createBufferSource(); src.buffer = getNoiseBuffer(ac);
+  const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.1;
+  bp.frequency.setValueAtTime(2600, t);
+  bp.frequency.exponentialRampToValueAtTime(750, t + 0.085);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.20, t + 0.018);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+  src.connect(bp); bp.connect(g); g.connect(ac.destination);
+  src.start(t, Math.random()*0.5); src.stop(t + 0.11);
+  // 落桌轻「啪」：滑行末尾一个短促低频轻击
+  const o = ac.createOscillator(), og = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(320, t + 0.07);
+  o.frequency.exponentialRampToValueAtTime(150, t + 0.115);
+  og.gain.setValueAtTime(0.0001, t + 0.07);
+  og.gain.exponentialRampToValueAtTime(0.10, t + 0.078);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o.connect(og); og.connect(ac.destination); o.start(t + 0.07); o.stop(t + 0.13);
+}
+let _dealerTimer = null;
+function setDealerDealing(on, durMs){
+  const fig = document.getElementById("dealerFigure");
+  const st = document.getElementById("dealerStatus");
+  if(fig) fig.classList.toggle("dealing", !!on);
+  if(st) st.textContent = on ? "发牌中…" : "待发牌";
+  if(_dealerTimer){ clearTimeout(_dealerTimer); _dealerTimer = null; }
+  if(on){
+    const dur = (typeof durMs === "number" && durMs > 0) ? durMs : 1400;
+    _dealerTimer = setTimeout(()=>{ setDealerDealing(false); }, dur);
+  }
+}
+/* 逐张发牌：count 张，每张间隔 intervalMs，荷官动画时长与发牌声同步 */
+function sfxDealSequence(count, intervalMs){
+  const n = Math.max(1, count || 1);
+  const gap = intervalMs || 70;
+  setDealerDealing(true, n * gap + 260);
+  const fig = document.getElementById("dealerFigure");
+  const st = document.getElementById("dealerStatus");
+  if(st) st.textContent = "发牌中…";
+  if(fig) fig.classList.add("dealing");
+  for(let i = 0; i < n; i++) sfxDealCard(i * gap / 1000);
+}
 function sfx(kind){
   if(!soundOn) return;
   if(kind==="chip"){ chipSfx(0,0,false); }
   else if(kind==="turn"){ sfxDing(); }
-  else if(kind==="card"){ beep(700,0,.05,"sine",.05); beep(500,.04,.05,"sine",.04); }
+  else if(kind==="card"){ sfxDealSequence(1); }
   else if(kind==="check"){ sfxKnock(); }
   else if(kind==="fold"){ beep(420,0,.07,"sine",.06); }
   else if(kind==="win"){ [523,659,784,1047].forEach((f,i)=>beep(f,i*.09,.16,"triangle",.11)); }
-  else if(kind==="deal"){ beep(880,0,.05,"sine",.05); }
+  else if(kind==="deal"){ sfxDealSequence(18, 70); }
 }
 
 /* ---------------- 牌 & 评估 ---------------- */
@@ -1353,7 +1460,7 @@ function advanceStreet(){
   else if(street==="flop"){ street="turn"; board.push(deck.pop()); }
   else if(street==="turn"){ street="river"; board.push(deck.pop()); }
   else if(street==="river"){ showdown(); return; }
-  sfx("card");
+  sfxDealSequence(street==="flop" ? 3 : 1, street==="flop" ? 115 : 70);
   const names = {flop:"翻牌", turn:"转牌", river:"河牌"};
   const boardTxt = board.map(c=>RANKS[c.r-2]+SUITS[c.s]).join(" ");
   if(street==="flop"){
@@ -1630,6 +1737,7 @@ function showResult(html){
 }
 function endHandUI(){
   handInProgress = false; // 双保险：无论弃牌结算还是摊牌，本手结束必须释放进行中标志，否则「下一手」和充值会被误判卡死
+  setDealerDealing(false);
   render();
   $("#rowActions").style.display = "none";
   $("#raiseZone").classList.remove("show");
