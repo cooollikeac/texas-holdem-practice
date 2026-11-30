@@ -378,7 +378,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「庄家位 谭轩 下注 5000 美元」。播报用的是<b>Chrome 自带语音</b>（系统简体中文语音）：动作念「弃牌、让牌、跟注、下注、加注、全下」，外国选手的名字也按中文译名念（如菲尔·艾维、汤姆·德万）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「庄家位 谭轩 下注 5000 美元」。播报用的是<b>Chrome 自带语音</b>：中文部分用系统简体中文语音念，动作念「弃牌、让牌、跟注、下注、加注、全下」；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -497,7 +497,7 @@ let voiceOn = true, soundOn = true;
         ③播报走队列：一句说完停顿约 0.55 秒再说下一句，不抢话不叠话；
         ④口播文本单独加工：位置、玩家、动作、金额之间用逗号留气口，
           金额数字不带千分位逗号，避免被念成「五，零零零」。 */
-let cachedVoice = null;
+let cachedVoice = null, cachedEnVoice = null;
 function pickNaturalVoice(){
   if(!("speechSynthesis" in window)) return null;
   const vs = speechSynthesis.getVoices();
@@ -525,7 +525,27 @@ function pickNaturalVoice(){
   const best = [...pool].sort((a,b)=>score(b)-score(a))[0];
   return best || null;
 }
-function refreshVoices(){ cachedVoice = pickNaturalVoice(); }
+function pickEnglishVoice(){
+  if(!("speechSynthesis" in window)) return null;
+  const vs = speechSynthesis.getVoices();
+  if(!vs.length) return null;
+  const en = vs.filter(v => /^en/i.test(v.lang) || /english/i.test(v.name));
+  if(!en.length) return null;
+  const score = v => {
+    const n = v.name || "";
+    let s = 0;
+    if(/natural|neural|online/i.test(n)) s += 50;
+    if(/aria|jenny|guy|christopher|eric/i.test(n)) s += 42;
+    if(/google.*us english|google us english/i.test(n)) s += 40;
+    if(/samantha|zira|david/i.test(n)) s += 30;
+    if(/microsoft/i.test(n)) s += 14;
+    if(/^en[-_]US/i.test(v.lang)) s += 12;
+    if(v.localService === false) s += 4;
+    return s;
+  };
+  return [...en].sort((a,b)=>score(b)-score(a))[0] || null;
+}
+function refreshVoices(){ cachedVoice = pickNaturalVoice(); cachedEnVoice = pickEnglishVoice(); }
 if("speechSynthesis" in window){
   refreshVoices();
   speechSynthesis.onvoiceschanged = refreshVoices;
@@ -556,21 +576,42 @@ function numToZh(n){
 }
 const fmtSpeak = n => numToZh(n);
 
-/* ---------------- 外国选手中文译名（Chrome 自带语音念名用） ---------------- */
-/* 外国选手的中文译名：播报时用中文念名，不用英文原名 */
-const NAME_SPEAK_ZH = {
-  "Sia the Bot":"希娅", "Alan Keating":"艾伦·基廷", "Daniel Negreanu":"丹尼尔·内格雷亚努",
-  "Phil Ivey":"菲尔·艾维", "Phil Hellmuth":"菲尔·赫尔穆特", "Doyle Brunson":"道尔·布伦森",
-  "Tom Dwan":"汤姆·德万", "Erik Seidel":"埃里克·塞德尔", "Stephen Chidwick":"斯蒂芬·奇德威克",
-  "Bryn Kenney":"布林·肯尼", "Justin Bonomo":"贾斯汀·博诺莫", "Fedor Holz":"费多尔·霍尔茨",
-  "Jason Koon":"杰森·库恩", "Adrian Mateos":"阿德里安·马特奥斯", "Alex Foxen":"亚历克斯·福克森",
-  "Vanessa Selbst":"凡妮莎·塞尔布斯特", "Liv Boeree":"莉芙·博埃里", "Doug Polk":"道格·波尔克",
-  "Garrett Adelstein":"加勒特·阿德尔斯坦", "Christoph Vogelsang":"克里斯托夫·沃格尔桑",
-  "Mikita Badziakouski":"米基塔·巴贾科夫斯基", "Dan Smith":"丹·史密斯",
-  "Kristen Foxen":"克里斯汀·福克森", "Patrik Antonius":"帕特里克·安东尼奥斯",
-  "Maria Ho 何亭玉":"玛丽亚·何", "Tony Lin 任林":"托尼·林", "你（AC）":"你"
-};
-function zhName(name){ return NAME_SPEAK_ZH[name] || name; }
+/* ---------------- 播报名：英文名直接读英文，不翻译成中文 ----------------
+   纯英文名原样返回；中英混排名只取英文部分（如「Maria Ho 何亭玉」→「Maria Ho」、
+   「Tony Lin 任林」→「Tony Lin」）；纯中文名原样返回。英文段在播报时会
+   自动切换成英文语音（en-US）朗读，中文段仍用简体中文语音。 */
+function speakName(name){
+  if(!name) return "";
+  if(name === "你（AC）") return "你";
+  const en = name.match(/[A-Za-z][A-Za-z\s.'-]*/);
+  if(en && /[A-Za-z]/.test(name)){
+    // 含英文的名字：只读英文原名，不读中文译名、也不把中文部分拼进来
+    const cleaned = en[0].replace(/\s+/g, " ").trim();
+    // 若原名本身就是纯英文（或英文占主体），直接用它；混排时同样只用英文部分
+    return cleaned || name;
+  }
+  return name;
+}
+function zhName(name){ return speakName(name); } // 兼容旧调用名，行为已改为英文直读
+/* 把一句播报按语言拆段：英文连续片段 → en， 其余 → zh */
+function splitByLang(text){
+  const segs = [];
+  const re = /[A-Za-z]+(?:[\s.'-]+[A-Za-z]+)*/g;
+  let last = 0, m;
+  const pushZh = t => {
+    if(!t || !t.trim()) return;
+    if(/^[\s，。、；：！？·…—-]+$/.test(t)) return; // 纯标点段不单独念，段间切换本身就有停顿
+    segs.push({ t, en:false });
+  };
+  while((m = re.exec(text)) !== null){
+    if(m.index > last) pushZh(text.slice(last, m.index));
+    const t = m[0].replace(/\s+/g, " ").trim();
+    if(t) segs.push({ t, en:true });
+    last = m.index + m[0].length;
+  }
+  if(last < text.length) pushZh(text.slice(last));
+  return segs.length ? segs : [{ t:text, en:false }];
+}
 let speakQueue = [], speakBusy = false;
 function speak(text, spokenText, opts){
   $("#uiAnnounce").textContent = text;
@@ -580,32 +621,54 @@ function speak(text, spokenText, opts){
   if(speakQueue.length > 4) speakQueue.splice(0, speakQueue.length - 4); // 积压太多时丢最旧的，免得越念越落后
   pumpSpeakQueue();
 }
+let speakGen = 0;
 function pumpSpeakQueue(){
   if(speakBusy || !speakQueue.length) return;
   if(!voiceOn){ speakQueue = []; return; }
   const item = speakQueue.shift();
   speakBusy = true;
+  const gen = speakGen;
   let done = false;
   const finish = () => {
     if(done) return; done = true;
-    setTimeout(()=>{ speakBusy = false; pumpSpeakQueue(); }, 250); // 句间停顿：短口气，不拖沓
+    setTimeout(()=>{ if(gen === speakGen) speakBusy = false; pumpSpeakQueue(); }, 250); // 句间停顿：短口气，不拖沓
   };
-  // Chrome 自带语音播报（系统语音合成）
+  // Chrome 自带语音播报：按语言分段——中文段用 zh-CN 中文语音，英文名段用 en-US 英文语音直读
   if(!("speechSynthesis" in window)){ finish(); return; }
   try{
-    if(!cachedVoice) refreshVoices();
-    const u = new SpeechSynthesisUtterance(item.text);
-    u.lang = "zh-CN"; // 强制简体中文语音
-    if(cachedVoice && (/^zh/i.test(cachedVoice.lang) || /chinese|普通话|国语|中文/i.test(cachedVoice.name))) u.voice = cachedVoice;
-    u.rate = item.rate || (0.90 + Math.random()*0.05);
-    u.pitch = item.pitch || (0.98 + Math.random()*0.07);
-    u.volume = 1;
-    u.onend = finish; u.onerror = finish;
-    setTimeout(finish, 9000); // 兜底：个别浏览器不触发 onend 时别卡死队列
-    speechSynthesis.speak(u);
+    if(!cachedVoice || !cachedEnVoice) refreshVoices();
+    const segs = splitByLang(item.text);
+    const baseRate = item.rate || (0.90 + Math.random()*0.05);
+    const basePitch = item.pitch || (0.98 + Math.random()*0.07);
+    let idx = 0;
+    const speakNext = () => {
+      if(done || gen !== speakGen) return;
+      if(idx >= segs.length){ finish(); return; }
+      const seg = segs[idx++];
+      const u = new SpeechSynthesisUtterance(seg.t);
+      if(seg.en){
+        u.lang = "en-US";
+        if(cachedEnVoice) u.voice = cachedEnVoice;
+        u.rate = Math.max(0.82, baseRate - 0.02);
+      }else{
+        u.lang = "zh-CN";
+        if(cachedVoice && (/^zh/i.test(cachedVoice.lang) || /chinese|普通话|国语|中文/i.test(cachedVoice.name))) u.voice = cachedVoice;
+        u.rate = baseRate;
+      }
+      u.pitch = basePitch;
+      u.volume = 1;
+      let segDone = false;
+      const segFinish = () => { if(segDone) return; segDone = true; speakNext(); };
+      u.onend = segFinish; u.onerror = segFinish;
+      setTimeout(segFinish, 6000); // 兜底：单段不触发 onend 时继续下一段，别卡死
+      speechSynthesis.speak(u);
+    };
+    setTimeout(finish, 12000); // 整句兜底
+    speakNext();
   }catch(e){ finish(); }
 }
 function stopSpeak(){
+  speakGen++;
   speakQueue = []; speakBusy = false;
   if("speechSynthesis" in window){ try{ speechSynthesis.cancel(); }catch(e){} }
 }
