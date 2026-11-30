@@ -123,14 +123,31 @@
   }
   .card.slot{background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.25);box-shadow:none;color:transparent}
   .card.win{outline:3px solid var(--gold);box-shadow:0 0 18px rgba(245,197,24,.8)}
-  /* 中牌高亮（Pokerist 式）：组成成牌的那几张牌，边缘亮一圈——你自己的牌黄色，对手的牌蓝色 */
+  /* 中牌高亮（Pokerist 式）：组成成牌的那几张牌，边缘亮一圈——颜色走 --mc 变量：
+     你自己固定黄色；每位对手每手随机分配一种不同的颜色（见 JS 的 OPP_MADE_COLORS），互不重复 */
   .card.made{
-    outline:3px solid var(--gold);outline-offset:1px;z-index:2;
-    box-shadow:0 0 0 2px rgba(120,84,0,.55),0 0 20px rgba(245,197,24,.95),inset 0 0 0 2px rgba(245,197,24,.85);
+    --mc:var(--gold);
+    outline:3px solid var(--mc);outline-offset:1px;z-index:2;
+    box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 20px var(--mc),inset 0 0 0 2px var(--mc);
   }
   .card.made-opp{
-    outline:3px solid #38b6ff;outline-offset:1px;z-index:2;
-    box-shadow:0 0 0 2px rgba(8,60,110,.6),0 0 20px rgba(56,182,255,.95),inset 0 0 0 2px rgba(56,182,255,.85);
+    --mc:#38b6ff;
+    outline:3px solid var(--mc);outline-offset:1px;z-index:2;
+    box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 20px var(--mc),inset 0 0 0 2px var(--mc);
+  }
+  /* 赢家最高高亮：赢下这手牌的人，其成牌用最粗的边 + 最强光晕 + 呼吸脉冲，压过所有普通中牌高亮 */
+  .card.made-winner{
+    outline:5px solid var(--mc);outline-offset:2px;z-index:3;
+    box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 0 6px var(--mc),0 0 34px var(--mc),0 0 18px var(--mc),inset 0 0 0 3px var(--mc);
+    animation:winnerCardPulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes winnerCardPulse{
+    from{box-shadow:0 0 0 3px rgba(255,255,255,.75),0 0 0 6px var(--mc),0 0 22px var(--mc),inset 0 0 0 3px var(--mc)}
+    to{box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 0 7px var(--mc),0 0 42px var(--mc),0 0 24px var(--mc),inset 0 0 0 3px var(--mc)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .card.made-winner{animation:none}
+    .seat.winner .pod{animation:none}
   }
   .card.dim{opacity:.45}
   .card.sm{width:44px;height:62px;font-size:15px;border-radius:6px;padding:4px 5px}
@@ -147,7 +164,32 @@
   }
   .seat.active .pod{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,197,24,.35),0 0 22px rgba(245,197,24,.35)}
   .seat.folded .pod{opacity:.45;filter:grayscale(.6)}
-  .seat.winner .pod{border-color:var(--gold);box-shadow:0 0 26px rgba(245,197,24,.75)}
+  /* 赢家座位最高高亮：金色粗边 + 最强光晕 + 脉冲，整桌一眼就能认出赢家 */
+  .seat.winner .pod{
+    border:3px solid var(--gold);
+    box-shadow:0 0 0 3px rgba(245,197,24,.5),0 0 38px rgba(245,197,24,.95),0 0 20px rgba(245,197,24,.8);
+    animation:winnerPodPulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes winnerPodPulse{
+    from{box-shadow:0 0 0 3px rgba(245,197,24,.4),0 0 26px rgba(245,197,24,.8)}
+    to{box-shadow:0 0 0 4px rgba(245,197,24,.65),0 0 46px rgba(245,197,24,1)}
+  }
+  .seat.winner .avatar{border:3px solid var(--gold);box-shadow:0 0 0 2px #fff,0 0 18px rgba(245,197,24,.9)}
+  /* 赢家胜利标识：压在头像正前方上方，金牌样式，常驻显示直到下一手开始 */
+  .winner-badge{
+    position:absolute;top:-15px;left:2px;z-index:11;display:none;
+    align-items:center;gap:4px;
+    background:linear-gradient(180deg,#ffe97a,#f5c518 55%,#d9a400);
+    color:#221a00;font-size:12.5px;font-weight:900;letter-spacing:.6px;line-height:1;
+    padding:6px 10px;border-radius:999px;border:1.5px solid #fff3b0;
+    box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 16px rgba(245,197,24,.85);
+    white-space:nowrap;pointer-events:none;
+  }
+  .seat.winner .winner-badge{display:flex;animation:popBadge .25s ease both}
+  @keyframes popBadge{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  @media (max-width:640px){
+    .winner-badge{top:-12px;left:0;font-size:10.5px;padding:4px 7px}
+  }
   .seat .avatar{
     width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;
     border:2px solid rgba(255,255,255,.25);background:#333;
@@ -469,7 +511,7 @@
     <div class="cardbox">
       <h3>📢 <span>语音播报</span> · 当前动作</h3>
       <div class="announce-now"><span class="dot"></span><span id="uiAnnounce">播报待机中…</span></div>
-      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成成牌的那几张牌边缘会亮起一圈高亮，踢脚牌不亮：<b>你自己的牌是黄色</b>（你的底牌 + 你用到的公共牌，口袋对子也算），<b>对手的牌是蓝色</b>（摊牌亮牌时对手的底牌 + 对手用到的公共牌）；同一张公共牌你和对手都用到时，优先显示你的黄色。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。牌桌上方正中是<b>荷官</b>，由荷官负责发牌：每发一张牌都有一声纸牌滑过桌面的发牌声——开局发底牌时 18 张逐张连发，翻牌连发 3 张，转牌、河牌各 1 张；发牌时荷官头像会动起来，下方显示「发牌中…」。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
+      <p class="legend" style="margin:9px 0 0">每次下注都会播报：<b>位置 + 玩家 + 动作 + 金额（美元）</b>，例如「Cut Off 谭轩 bet 5000 美元」。播报用的是<b>Chrome 自带语音</b>：位置名一律用英文原名读，不翻译成中文——Button、Small Blind、Big Blind、UTG、Middle Position、Hijack、Cut Off；动作也用英文术语读——fold、check、call、limp（翻前只跟注 BB）、bet、raise to、all-in；英文名不翻译成中文，直接用英文语音读英文原名（如 Phil Ivey、Tom Dwan、Daniel Negreanu）；金额按中文读法<b>成整块念</b>（一千、二千五百、一万二千五百这样一整个数），不逐位报数字。中牌时，组成成牌的那几张牌边缘会亮起一圈高亮，踢脚牌不亮：<b>你自己的牌固定是黄色</b>（你的底牌 + 你用到的公共牌，口袋对子也算），<b>每位对手各自一种不同的颜色</b>（天蓝、粉红、草绿、橙、紫、青绿、红、品红共 8 色，每手随机分配、互不重复；摊牌亮牌时对手的底牌 + 对手用到的公共牌用他自己的颜色），这样一眼就能看出谁中了什么牌；同一张公共牌多人用到时，优先显示你的黄色，其次显示赢家的颜色。<b>赢下这手牌的人用最高高亮</b>：他的成牌边框最粗、光晕最强并带脉冲，座位头像框金色强光闪烁，头像正前方还会常驻一块金色「🏆 胜利 WINNER」标识，直到下一手开始。选手池共 <b>34 位</b>中国与外国职业牌手，每手随机抽 8 人入座、随机换掉 2~4 人，换人时也会语音播报谁离桌、谁新加入。选手思考时间随机：有人秒跟、秒全下，有人多想几秒（最长约 5.5 秒），头像下金色读条走完立刻行动。下注音效以满池为界分三档：下注额不超过底池时是轻轻一声点响；超过底池时是更响亮的双声提示；有人 all-in 时是低沉重击加急促警报声（纯音效，不是语音）。跟注 call 不管金额大小，一律用满池那档响亮的筹码声，和让牌 check 的敲桌声区分开。轮到你行动时，会「叮」一声提醒你。牌桌上方正中是<b>荷官</b>，由荷官负责发牌：每发一张牌都有一声纸牌滑过桌面的发牌声——开局发底牌时 18 张逐张连发，翻牌连发 3 张，转牌、河牌各 1 张；发牌时荷官头像会动起来，下方显示「发牌中…」。页面已按一屏排版，牌桌和下注按钮不用滚动就能全看见；点右上角「⛶ 全屏」可全屏打牌，全屏后按 ESC 退出。</p>
     </div>
     <div class="cardbox" id="resultBox" style="display:none">
       <h3>🏆 <span>本手结果</span></h3>
@@ -1002,12 +1044,26 @@ function newDeck(){
   for(let i=d.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [d[i],d[j]]=[d[j],d[i]]; }
   return d;
 }
+/* 中牌高亮颜色：你自己固定黄色；对手每手随机分配、互不重复的 8 种颜色 */
+const HERO_MADE_COLOR = "#f5c518";
+const OPP_MADE_COLORS = ["#38bdf8","#f472b6","#a3e635","#fb923c","#c084fc","#2dd4bf","#f87171","#e879f9"];
+function assignMadeColors(){
+  const shuffledColors = shuffled(OPP_MADE_COLORS);
+  players.forEach((p,i)=>{
+    p.madeColor = p.isHero ? HERO_MADE_COLOR : (shuffledColors[(i-1+OPP_MADE_COLORS.length)%OPP_MADE_COLORS.length] || OPP_MADE_COLORS[0]);
+  });
+}
 function cardHTML(c, opts){
   opts = opts||{};
   if(!c) return `<div class="card slot ${opts.sm?"sm":""}">·</div>`;
   if(c.hidden) return `<div class="card back ${opts.sm?"sm":""}"></div>`;
   const red = (c.s===1||c.s===2) ? "red":"";
-  return `<div class="card ${red} ${opts.sm?"sm":""} ${opts.win?"win":""} ${opts.made?"made":""} ${opts.madeOpp?"made-opp":""} ${opts.dim?"dim":""}"><span>${RANKS[c.r-2]}</span><span class="suit">${SUITS[c.s]}</span></div>`;
+  const madeColor = opts.madeColor || (opts.made ? HERO_MADE_COLOR : (opts.madeOpp ? "#38b6ff" : ""));
+  const isMade = !!madeColor;
+  const styleAttr = isMade ? ` style="--mc:${madeColor}"` : "";
+  const madeCls = isMade ? " made" : "";
+  const winnerCls = (isMade && opts.madeWinner) ? " made-winner" : "";
+  return `<div class="card ${red} ${opts.sm?"sm":""} ${opts.win?"win":""}${madeCls}${winnerCls} ${opts.dim?"dim":""}"${styleAttr}><span>${RANKS[c.r-2]}</span><span class="suit">${SUITS[c.s]}</span></div>`;
 }
 /* 7 张选 5 评估：返回可比较分数 [类别, 踢脚...] 打平成数组 */
 function eval5(cs){
@@ -1181,6 +1237,7 @@ function buildSeats(){
       <div class="bet-chip" id="bet${i}"></div>
       <div class="action-tag" id="tag${i}"></div>
       <div class="pod">
+        <div class="winner-badge" id="winnerBadge${i}" aria-label="本手赢家">🏆 胜利 WINNER</div>
         <img class="avatar" src="${p.img}" alt="${p.name} 的头像" onerror="this.style.visibility='hidden'">
         <div class="who">
           <div class="name">${p.name}</div>
@@ -1193,15 +1250,24 @@ function buildSeats(){
   });
 }
 function render(){
-  // 中牌高亮：先算你（以及摊牌时亮牌玩家）组成成牌的牌，公共牌分开记——你的黄色、对手的蓝色
-  // 同一张公共牌若你和对手都用到，优先显示你的黄色
-  const boardMadeHero = new Set();
-  const boardMadeOpp = new Set();
+  // 中牌高亮：先算你（以及摊牌时亮牌玩家）组成成牌的牌；公共牌按颜色记——
+  // 你固定黄色，每位对手用自己本手随机分到的颜色。同一张公共牌多人用到时优先级：你 > 赢家 > 其他对手，
+  // 保证赢家用到的公共牌显示赢家的颜色 + 最高高亮。
+  if(players.length && !players[0].madeColor) assignMadeColors();
   const madeByPlayer = players.map(p=>{
     if(!(p.isHero || p._reveal)) return null;
-    const s = (handInProgress || street==="showdown") ? playerMadeSets(p) : { hole:new Set(), board:new Set() };
-    s.board.forEach(c=>{ if(p.isHero) boardMadeHero.add(c); else boardMadeOpp.add(c); });
-    return s;
+    return (handInProgress || street==="showdown") ? playerMadeSets(p) : { hole:new Set(), board:new Set() };
+  });
+  const boardMadeInfo = new Map(); // card -> {color, winner}
+  // 先普通对手，再赢家对手，最后你——后写覆盖先写，实现优先级
+  const boardOrder = [
+    ...players.map((p,i)=>({p,i})).filter(x=>!x.p.isHero && !x.p._winner),
+    ...players.map((p,i)=>({p,i})).filter(x=>!x.p.isHero && x.p._winner),
+    ...players.map((p,i)=>({p,i})).filter(x=>x.p.isHero),
+  ];
+  boardOrder.forEach(({p,i})=>{
+    const s = madeByPlayer[i]; if(!s) return;
+    s.board.forEach(c=>{ boardMadeInfo.set(c, { color: p.madeColor || (p.isHero?HERO_MADE_COLOR:"#38b6ff"), winner: !!p._winner }); });
   });
   players.forEach((p,i)=>{
     const seat = $("#seat"+i); if(!seat) return;
@@ -1212,12 +1278,15 @@ function render(){
     $("#pos"+i).textContent = p.pos ? (p.pos + (p.isHero?" · 你":"")) : "—";
     const bet = $("#bet"+i);
     if(p.bet>0){ bet.textContent = fmt(p.bet); bet.classList.add("show"); } else bet.classList.remove("show");
-    // 底牌（组成成牌的底牌带高亮圈：你的黄色、对手的蓝色）
+    // 赢家胜利标识（头像正前方）：赢下这手牌才显示，常驻到下一手开始
+    const wb = document.getElementById("winnerBadge"+i);
+    if(wb) wb.style.display = p._winner ? "flex" : "none";
+    // 底牌（组成成牌的底牌带高亮圈：你黄色；每位对手各自随机颜色；赢家再叠最高高亮）
     const hole = $("#hole"+i);
     if(p.cards.length && (handInProgress || street==="showdown")){
       if(p.isHero || p._reveal) hole.innerHTML = p.cards.map(c=>{
         const isMade = !!(madeByPlayer[i] && madeByPlayer[i].hole.has(c));
-        return cardHTML(c,{sm:true, made: isMade && p.isHero, madeOpp: isMade && !p.isHero});
+        return cardHTML(c,{sm:true, madeColor: isMade ? (p.madeColor || (p.isHero?HERO_MADE_COLOR:"#38b6ff")) : "", madeWinner: isMade && !!p._winner});
       }).join("");
       else hole.innerHTML = p.cards.map(()=>cardHTML({hidden:true},{sm:true})).join("");
     } else hole.innerHTML = "";
@@ -1230,7 +1299,10 @@ function render(){
   const bc = $("#boardCards");
   let html = "";
   for(let i=0;i<5;i++){
-    if(i<board.length) html += cardHTML(board[i],{win: board[i]._win, made: boardMadeHero.has(board[i]), madeOpp: !boardMadeHero.has(board[i]) && boardMadeOpp.has(board[i])});
+    if(i<board.length){
+      const info = boardMadeInfo.get(board[i]);
+      html += cardHTML(board[i],{win: board[i]._win, madeColor: info ? info.color : "", madeWinner: info ? !!info.winner : false});
+    }
     else html += `<div class="card slot">·</div>`;
   }
   bc.innerHTML = html;
@@ -1272,6 +1344,7 @@ function initPlayers(){
   // 首手：从大选手池里随机抽 8 人入座（中国 + 外国职业牌手混合）
   shuffled(BOT_POOL).slice(0,8).forEach(b => players.push(makeBotPlayer(b)));
   players.forEach(p => resetPlayerHand(p));
+  assignMadeColors();
   // 你的头像用首字母牌
   players[0].img = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' fill='#8a6d00'/><text x='48' y='62' font-size='40' font-family='sans-serif' font-weight='bold' fill='#fff' text-anchor='middle'>AC</text></svg>`);
 }
@@ -1328,6 +1401,7 @@ function startHand(){
   players.forEach(p=>{ if(p.stack<=0){ p.stack = START_STACK; if(!p.isHero && p.bot) botBank[p.bot.name]=p.stack; log(`<b>${p.name}</b> 筹码不足，自动补码到 <span class="m">${fmt(START_STACK)}</span>`, "sys"); } });
   if(lineupChange) announceLineupChange(lineupChange.left, lineupChange.joined);
   players.forEach(resetPlayerHand);
+  assignMadeColors(); // 每手重新随机分配：每位对手一种不同颜色，你固定黄色
   handNo++; handInProgress = true; street = "preflop";
   board = []; pot = 0; currentBet = 0; minRaise = BB; lastAggressor = -1;
   deck = newDeck();
