@@ -26,10 +26,10 @@ Then open:
 ## Update
 
 ```bash
-./update.sh
+./tnhupdates
 ```
 
-Pulls the latest version and restarts the server, no reinstall needed.
+Pulls the latest version and restarts the server, no reinstall needed. (`./update.sh` still works as well.)
 
 Stop:
 
